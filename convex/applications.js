@@ -127,19 +127,59 @@ export const updateApplicationStatus = mutation({
       throw new ConvexError("Esta solicitação já foi respondida");
     }
 
+    const pet = await ctx.db.get(application.petId);
+    const petName = pet?.name ?? "o pet";
+
+    // Outras solicitações pendentes para o mesmo pet (recusadas se esta for
+    // aceita). Um pet só pode ter uma adoção aceita.
+    const pendingOthers = [];
+    if (args.status === "aceita") {
+      for await (const other of ctx.db
+        .query("adoptionApplications")
+        .withIndex("by_pet", (q) => q.eq("petId", application.petId))) {
+        if (other._id === application._id) continue;
+        if (other.status === "aceita") {
+          throw new ConvexError("Este pet já tem uma adoção aceita");
+        }
+        if (other.status === "pendente") {
+          pendingOthers.push(other);
+        }
+      }
+    }
+
+    const now = Date.now();
+
     await ctx.db.patch(application._id, {
       status: args.status,
-      updatedAt: Date.now(),
+      updatedAt: now,
     });
 
-    const pet = await ctx.db.get(application.petId);
     await notifyUser(ctx, {
       userId: application.applicantId,
       type: "application_update",
       title: `Solicitação ${args.status}`,
-      message: `Sua solicitação para ${pet?.name ?? "o pet"} está ${args.status}`,
+      message: `Sua solicitação para ${petName} está ${args.status}`,
       relatedId: application._id,
     });
+
+    if (args.status === "aceita") {
+      // O pet foi adotado: sai das buscas e não recebe novas solicitações.
+      if (pet) {
+        await ctx.db.patch(pet._id, { isAvailable: false, updatedAt: now });
+      }
+
+      // As outras solicitações pendentes para o mesmo pet são recusadas.
+      for (const other of pendingOthers) {
+        await ctx.db.patch(other._id, { status: "rejeitada", updatedAt: now });
+        await notifyUser(ctx, {
+          userId: other.applicantId,
+          type: "application_update",
+          title: "Solicitação rejeitada",
+          message: `${petName} já foi adotado por outra pessoa. Sua solicitação foi encerrada.`,
+          relatedId: other._id,
+        });
+      }
+    }
   },
 });
 

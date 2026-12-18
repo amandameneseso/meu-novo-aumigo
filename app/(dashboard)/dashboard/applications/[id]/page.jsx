@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useQuery, useMutation } from "convex/react";
+import { ConvexError } from "convex/values";
 import { useParams, useRouter } from "next/navigation";
 import { api } from "@/convex/_generated/api";
 import { Button } from "@/components/ui/button";
@@ -64,7 +65,11 @@ export default function ApplicationDetailsPage() {
       router.push("/dashboard/profile");
     } catch (error) {
       console.error("Erro ao atualizar a solicitação", error);
-      toast.error("Falha ao atualizar a solicitação. Tente novamente.");
+      toast.error(
+        error instanceof ConvexError
+          ? error.data
+          : "Falha ao atualizar a solicitação. Tente novamente.",
+      );
     } finally {
       setIsUpdating(false);
     }
