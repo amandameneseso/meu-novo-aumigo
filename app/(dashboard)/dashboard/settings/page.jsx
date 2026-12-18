@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useMutation, useQuery } from "convex/react";
-import { useClerk } from "@clerk/nextjs";
+import { useClerk, useUser } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 import { api } from "@/convex/_generated/api";
 import { Button } from "@/components/ui/button";
@@ -50,6 +50,7 @@ import LoadingSpinner from "@/components/loading-spinner";
 
 export default function SettingsPage() {
   const { signOut } = useClerk();
+  const { user } = useUser();
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -136,20 +137,39 @@ export default function SettingsPage() {
   };
 
   const handleDeleteAccount = async () => {
-    if (!currentUser) return;
+    if (!currentUser || !user) return;
 
     setIsDeleting(true);
+    // Impede o layout do dashboard de recriar o perfil enquanto a conta
+    // está sendo excluída (o perfil some antes de o login ser removido).
+    sessionStorage.setItem("deletingAccount", "1");
+
+    // 1. Apaga os dados no Convex. Precisa vir primeiro: o Convex usa o
+    //    token do Clerk para saber quem está pedindo a exclusão.
     try {
       await deleteUser();
-      toast.success("Conta excluída");
-      await signOut();
-      router.push("/");
     } catch (error) {
-      console.error("Erro ao excluir a conta", error);
+      console.error("Erro ao excluir os dados da conta", error);
       toast.error("Não foi possível excluir a conta. Tente novamente.");
-    } finally {
+      sessionStorage.removeItem("deletingAccount");
       setIsDeleting(false);
+      return;
     }
+
+    // 2. Apaga a conta de login no Clerk (isso também encerra a sessão).
+    try {
+      await user.delete();
+      toast.success("Conta excluída");
+    } catch (error) {
+      console.error("Erro ao excluir a conta no Clerk", error);
+      toast.error(
+        "Seus dados foram apagados, mas não foi possível remover o login. Entre em contato com o suporte.",
+      );
+      await signOut();
+    }
+
+    sessionStorage.removeItem("deletingAccount");
+    router.push("/");
   };
 
   if (!currentUser) return <LoadingSpinner />;

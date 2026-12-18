@@ -34,6 +34,8 @@ export default function DashboardLayout({ children }) {
   useEffect(() => {
     if (!isAuthenticated || !user || currentUser !== null) return;
     if (creatingUser.current) return;
+    // conta sendo excluída em Configurações: não recriar o perfil
+    if (sessionStorage.getItem("deletingAccount")) return;
 
     creatingUser.current = true;
     const fullName = [user.firstName, user.lastName].filter(Boolean).join(" ");
