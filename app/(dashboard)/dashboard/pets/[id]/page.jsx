@@ -79,6 +79,14 @@ export default function Pet() {
 
     const status = getApplicationStatus();
 
+    if (!status && !pet.isAvailable) {
+      return (
+        <Button className="w-full bg-primary-500 text-white" disabled>
+          Indisponível para adoção
+        </Button>
+      );
+    }
+
     if (!status) {
       return (
         <Link href={`/dashboard/pets/${pet._id}/adopt`}>
@@ -150,8 +158,11 @@ export default function Pet() {
 
                 <div className="absolute top-4 right-4">
                   <Badge
-                    variant={pet.isAvailable ? "default" : "secondary"}
-                    className="bg-white/90 text-gray-900"
+                    className={
+                      pet.isAvailable
+                        ? "border-white/60 bg-secondary-500 text-white"
+                        : "border-white/60 bg-primary-500 text-white"
+                    }
                   >
                     {pet.isAvailable ? "Disponível" : "Indisponível"}
                   </Badge>

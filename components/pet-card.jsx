@@ -92,7 +92,13 @@ export default function PetCard({ pet, currentUserId }) {
           )}
 
           <div className="absolute top-3 right-3">
-            <Badge variant={pet.isAvailable ? "default" : "secondary"}>
+            <Badge
+              className={
+                pet.isAvailable
+                  ? "border-white/60 bg-secondary-500 text-white"
+                  : "border-white/60 bg-primary-500 text-white"
+              }
+            >
               {pet.isAvailable ? "Disponível" : "Indisponível"}
             </Badge>
           </div>

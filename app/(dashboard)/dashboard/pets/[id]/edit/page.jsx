@@ -445,6 +445,27 @@ export default function EditPetPage() {
               </div>
             </div>
 
+            {/* Disponibilidade */}
+            <div>
+              <Label className="text-base font-medium">Disponibilidade</Label>
+              <div className="mt-3 flex items-start space-x-2">
+                <Checkbox
+                  id="isAvailable"
+                  checked={petData.isAvailable}
+                  onCheckedChange={(checked) =>
+                    handleCheckboxChange("isAvailable", checked)
+                  }
+                />
+                <div className="grid gap-1">
+                  <Label htmlFor="isAvailable">Disponível para adoção</Label>
+                  <p className="text-sm text-gray-500">
+                    Desmarque quando o pet já tiver sido adotado. Ele deixa de
+                    aparecer nas buscas e não recebe novas solicitações.
+                  </p>
+                </div>
+              </div>
+            </div>
+
             {/* Características */}
             <div>
               <Label className="text-base font-medium">Características</Label>
