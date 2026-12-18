@@ -44,7 +44,7 @@ export default function UserProfilePage() {
   }
 
   const isOwnProfile = currentUser._id === profileUser._id;
-  const availablePets = userPets?.filter((pet) => pet.isAvailable || []);
+  const availablePets = userPets?.filter((pet) => pet.isAvailable);
 
   const experienceLabels = {
     "first-time": "Dono de pet pela primeira vez",
