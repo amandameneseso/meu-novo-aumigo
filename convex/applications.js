@@ -1,11 +1,13 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
+import { getCurrentUserOrNull, requireOwner, requireUser } from "./lib/auth";
+import { notifyUser } from "./lib/notifications";
 
+// Envia uma solicitação de adoção. O solicitante é quem está logado e o
+// dono vem do próprio pet, então nada disso é confiado ao cliente.
 export const createApplication = mutation({
   args: {
     petId: v.id("pets"),
-    applicantId: v.id("users"),
-    ownerId: v.id("users"),
     applicationData: v.object({
       experience: v.string(),
       livingSpace: v.string(),
@@ -17,66 +19,144 @@ export const createApplication = mutation({
     }),
   },
   handler: async (ctx, args) => {
-    return await ctx.db.insert("adoptionApplications", {
-      ...args,
+    const user = await requireUser(ctx);
+
+    const pet = await ctx.db.get(args.petId);
+    if (!pet) {
+      throw new ConvexError("Pet não encontrado");
+    }
+    if (!pet.isAvailable) {
+      throw new ConvexError("Este pet não está disponível para adoção");
+    }
+    if (pet.ownerId === user._id) {
+      throw new ConvexError("Você não pode adotar o seu próprio pet");
+    }
+
+    const petApplications = await ctx.db
+      .query("adoptionApplications")
+      .withIndex("by_pet", (q) => q.eq("petId", pet._id))
+      .collect();
+    if (petApplications.some((app) => app.applicantId === user._id)) {
+      throw new ConvexError("Você já enviou uma solicitação para este pet");
+    }
+
+    const applicationId = await ctx.db.insert("adoptionApplications", {
+      petId: pet._id,
+      applicantId: user._id,
+      ownerId: pet.ownerId,
+      applicationData: args.applicationData,
       status: "pendente",
       createdAt: Date.now(),
       updatedAt: Date.now(),
     });
+
+    await notifyUser(ctx, {
+      userId: pet.ownerId,
+      type: "adoption_request",
+      title: "Nova solicitação de adoção",
+      message: `${user.name} quer adotar ${pet.name}`,
+      relatedId: applicationId,
+    });
+
+    return applicationId;
   },
 });
 
+// Só o solicitante ou o dono do pet podem ver a solicitação.
 export const getApplicationById = query({
   args: { id: v.id("adoptionApplications") },
   handler: async (ctx, args) => {
-    return await ctx.db.get(args.id);
+    const user = await getCurrentUserOrNull(ctx);
+    if (!user) return null;
+
+    const application = await ctx.db.get(args.id);
+    if (!application) return null;
+
+    if (
+      application.applicantId !== user._id &&
+      application.ownerId !== user._id
+    ) {
+      return null;
+    }
+
+    return application;
   },
 });
 
+// Solicitações enviadas pelo usuário logado.
 export const getApplicationsByApplicant = query({
-  args: { applicantId: v.id("users") },
-  handler: async (ctx, args) => {
+  args: {},
+  handler: async (ctx) => {
+    const user = await getCurrentUserOrNull(ctx);
+    if (!user) return [];
+
     return await ctx.db
       .query("adoptionApplications")
-      .withIndex("by_applicant", (q) => q.eq("applicantId", args.applicantId))
+      .withIndex("by_applicant", (q) => q.eq("applicantId", user._id))
       .collect();
   },
 });
 
+// Solicitações recebidas pelo usuário logado (para os pets dele).
 export const getApplicationsByOwner = query({
-  args: { ownerId: v.id("users") },
-  handler: async (ctx, args) => {
+  args: {},
+  handler: async (ctx) => {
+    const user = await getCurrentUserOrNull(ctx);
+    if (!user) return [];
+
     return await ctx.db
       .query("adoptionApplications")
-      .withIndex("by_owner", (q) => q.eq("ownerId", args.ownerId))
+      .withIndex("by_owner", (q) => q.eq("ownerId", user._id))
       .collect();
   },
 });
 
+// Aceitar ou rejeitar: só o dono do pet, e só enquanto estiver pendente.
 export const updateApplicationStatus = mutation({
   args: {
     id: v.id("adoptionApplications"),
-    status: v.string(),
+    status: v.union(v.literal("aceita"), v.literal("rejeitada")),
   },
   handler: async (ctx, args) => {
-    return await ctx.db.patch(args.id, {
+    const { doc: application } = await requireOwner(
+      ctx,
+      await ctx.db.get(args.id),
+    );
+
+    if (application.status !== "pendente") {
+      throw new ConvexError("Esta solicitação já foi respondida");
+    }
+
+    await ctx.db.patch(application._id, {
       status: args.status,
       updatedAt: Date.now(),
+    });
+
+    const pet = await ctx.db.get(application.petId);
+    await notifyUser(ctx, {
+      userId: application.applicantId,
+      type: "application_update",
+      title: `Solicitação ${args.status}`,
+      message: `Sua solicitação para ${pet?.name ?? "o pet"} está ${args.status}`,
+      relatedId: application._id,
     });
   },
 });
 
+// Solicitação do usuário logado para um pet específico (ou null).
 export const getApplicationByPetAndApplicant = query({
   args: {
     petId: v.id("pets"),
-    applicantId: v.id("users"),
   },
   handler: async (ctx, args) => {
+    const user = await getCurrentUserOrNull(ctx);
+    if (!user) return null;
+
     const applications = await ctx.db
       .query("adoptionApplications")
       .withIndex("by_pet", (q) => q.eq("petId", args.petId))
       .collect();
 
-    return applications.find((app) => app.applicantId === args.applicantId);
+    return applications.find((app) => app.applicantId === user._id) ?? null;
   },
 });

@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { useQuery, useMutation } from "convex/react";
-import { useUser } from "@clerk/nextjs";
 import { useParams, useRouter } from "next/navigation";
 import { api } from "@/convex/_generated/api";
 import { Button } from "@/components/ui/button";
@@ -34,13 +33,9 @@ import LoadingSpinner from "@/components/loading-spinner";
 export default function ApplicationDetailsPage() {
   const { id } = useParams();
   const router = useRouter();
-  const { user } = useUser();
   const [isUpdating, setIsUpdating] = useState(false);
 
-  const currentUser = useQuery(
-    api.users.getUserByClerkId,
-    user?.id ? { clerkId: user.id } : "skip",
-  );
+  const currentUser = useQuery(api.users.getCurrentUser);
   const application = useQuery(api.applications.getApplicationById, { id: id });
   const pet = useQuery(
     api.pets.getPetById,
@@ -53,24 +48,16 @@ export default function ApplicationDetailsPage() {
   const updateApplicationStatus = useMutation(
     api.applications.updateApplicationStatus,
   );
-  const createNotification = useMutation(api.notifications.createNotification);
 
   const handleStatusUpdate = async (status) => {
-    if (!applicant || !applicant || !pet || !currentUser) return;
+    if (!application || !applicant || !pet || !currentUser) return;
 
     setIsUpdating(true);
     try {
+      // o servidor confere se você é o dono e notifica o solicitante
       await updateApplicationStatus({
         id: application._id,
         status,
-      });
-
-      // Create notification for applicant
-      await createNotification({
-        userId: application.applicantId,
-        type: "application_update",
-        title: `Solicitação ${status}`,
-        message: `Sua solicitação para ${pet.name} está ${status}`,
       });
 
       toast.success(`Solicitação ${status} com sucesso.`);

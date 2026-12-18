@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useQuery, useMutation } from "convex/react";
-import { useUser } from "@clerk/nextjs";
+import { ConvexError } from "convex/values";
 import { api } from "@/convex/_generated/api";
 import { Button } from "@/components/ui/button";
 import {
@@ -32,7 +32,6 @@ import LoadingSpinner from "@/components/loading-spinner";
 export default function AdoptPage() {
   const { id } = useParams();
   const router = useRouter();
-  const { user } = useUser();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formData, setFormData] = useState({
     experience: "",
@@ -44,10 +43,7 @@ export default function AdoptPage() {
     additionalInfo: "",
   });
 
-  const currentUser = useQuery(
-    api.users.getUserByClerkId,
-    user?.id ? { clerkId: user.id } : "skip",
-  );
+  const currentUser = useQuery(api.users.getCurrentUser);
   const pet = useQuery(api.pets.getPetById, { id: id });
   const owner = useQuery(
     api.users.getUserById,
@@ -55,7 +51,6 @@ export default function AdoptPage() {
   );
 
   const createApplication = useMutation(api.applications.createApplication);
-  const createNotification = useMutation(api.notifications.createNotification);
 
   const handleInputChange = (field, value) => {
     setFormData((prev) => ({
@@ -92,28 +87,21 @@ export default function AdoptPage() {
     setIsSubmitting(true);
 
     try {
-      // Criar solicitação
-      const applicationId = await createApplication({
+      // Criar solicitação (o servidor define solicitante/dono e notifica o dono)
+      await createApplication({
         petId: pet._id,
-        applicantId: currentUser._id,
-        ownerId: pet.ownerId,
         applicationData: formData,
-      });
-
-      // Criar notificação para o proprietário
-      await createNotification({
-        userId: pet.ownerId,
-        type: "adoption_request",
-        title: "Nova solicitação de adoção",
-        message: `${currentUser.name} quer adotar ${pet.name}`,
-        relatedId: applicationId,
       });
 
       toast.success("Solicitação enviada com sucesso!");
       router.push(`/dashboard/pets/${pet._id}`);
     } catch (error) {
       console.error("Erro ao enviar a solicitação.", error);
-      toast.error("Falha ao enviar a solicitação. Tente novamente.");
+      toast.error(
+        error instanceof ConvexError
+          ? error.data
+          : "Falha ao enviar a solicitação. Tente novamente.",
+      );
     } finally {
       setIsSubmitting(false);
     }

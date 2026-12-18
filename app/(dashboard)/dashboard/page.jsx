@@ -20,18 +20,10 @@ import LoadingSpinner from "@/components/loading-spinner";
 export default function DashboardPage() {
   const { user } = useUser();
 
-  const currentUser = useQuery(
-    api.users.getUserByClerkId,
-    user?.id ? { clerkId: user.id } : "skip",
-  );
+  const currentUser = useQuery(api.users.getCurrentUser);
   const recommendedPets = useQuery(
     api.pets.getRecommendedPets,
-    currentUser?._id
-      ? {
-          userId: currentUser._id,
-          preferences: currentUser.preferences,
-        }
-      : "skip",
+    currentUser ? {} : "skip",
   );
 
   if (!currentUser) {

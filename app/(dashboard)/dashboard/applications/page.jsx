@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { useQuery } from "convex/react";
-import { useUser } from "@clerk/nextjs";
 import { api } from "@/convex/_generated/api";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -27,22 +26,18 @@ import {
 import ApplicationCard from "@/components/application-card";
 
 export default function ApplicationsPage() {
-  const { user } = useUser();
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [activeTab, setActiveTab] = useState("sent");
 
-  const currentUser = useQuery(
-    api.users.getUserByClerkId,
-    user?.id ? { clerkId: user.id } : "skip",
-  );
+  const currentUser = useQuery(api.users.getCurrentUser);
   const sentApplications = useQuery(
     api.applications.getApplicationsByApplicant,
-    currentUser?._id ? { applicantId: currentUser._id } : "skip",
+    currentUser ? {} : "skip",
   );
   const receivedApplications = useQuery(
     api.applications.getApplicationsByOwner,
-    currentUser?._id ? { ownerId: currentUser._id } : "skip",
+    currentUser ? {} : "skip",
   );
 
   if (!currentUser) {

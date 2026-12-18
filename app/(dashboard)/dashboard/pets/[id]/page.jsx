@@ -13,7 +13,6 @@ import {
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { api } from "@/convex/_generated/api";
-import { useUser } from "@clerk/nextjs";
 import { useQuery } from "convex/react";
 import {
   Activity,
@@ -40,14 +39,10 @@ import { useState } from "react";
 export default function Pet() {
   const { id } = useParams();
   const router = useRouter();
-  const { user } = useUser();
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [imageError, setImageError] = useState(false);
 
-  const currentUser = useQuery(
-    api.users.getUserByClerkId,
-    user?.id ? { clerkId: user.id } : "skip",
-  );
+  const currentUser = useQuery(api.users.getCurrentUser);
   const pet = useQuery(api.pets.getPetById, { id: id });
   const owner = useQuery(
     api.users.getUserById,
@@ -58,7 +53,6 @@ export default function Pet() {
     currentUser?._id && pet?._id
       ? {
           petId: pet._id,
-          applicantId: currentUser._id,
         }
       : "skip",
   );

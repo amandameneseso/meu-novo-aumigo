@@ -35,21 +35,18 @@ import LoadingSpinner from "@/components/loading-spinner";
 export default function ProfilePage() {
   const { user } = useUser();
 
-  const currentUser = useQuery(
-    api.users.getUserByClerkId,
-    user?.id ? { clerkId: user.id } : "skip",
-  );
+  const currentUser = useQuery(api.users.getCurrentUser);
   const userPets = useQuery(
     api.pets.getPetsByOwner,
-    currentUser?._id ? { ownerId: currentUser._id } : "skip",
+    currentUser ? { ownerId: currentUser._id } : "skip",
   );
   const applications = useQuery(
     api.applications.getApplicationsByApplicant,
-    currentUser?._id ? { applicantId: currentUser._id } : "skip",
+    currentUser ? {} : "skip",
   );
   const receivedApplications = useQuery(
     api.applications.getApplicationsByOwner,
-    currentUser?._id ? { ownerId: currentUser._id } : "skip",
+    currentUser ? {} : "skip",
   );
 
   if (!currentUser) {

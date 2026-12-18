@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useMutation, useQuery } from "convex/react";
-import { useUser, useClerk } from "@clerk/nextjs";
+import { useClerk } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 import { api } from "@/convex/_generated/api";
 import { Button } from "@/components/ui/button";
@@ -49,7 +49,6 @@ import { toast } from "sonner";
 import LoadingSpinner from "@/components/loading-spinner";
 
 export default function SettingsPage() {
-  const { user } = useUser();
   const { signOut } = useClerk();
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
@@ -69,10 +68,7 @@ export default function SettingsPage() {
     experience: "",
   });
 
-  const currentUser = useQuery(
-    api.users.getUserByClerkId,
-    user?.id ? { clerkId: user.id } : "skip",
-  );
+  const currentUser = useQuery(api.users.getCurrentUser);
   const updateUser = useMutation(api.users.updateUser);
   const deleteUser = useMutation(api.users.deleteUser);
 
@@ -127,7 +123,6 @@ export default function SettingsPage() {
     setIsLoading(true);
     try {
       await updateUser({
-        id: currentUser._id,
         ...profileData,
         preferences,
       });
@@ -145,7 +140,7 @@ export default function SettingsPage() {
 
     setIsDeleting(true);
     try {
-      await deleteUser({ id: currentUser._id });
+      await deleteUser();
       toast.success("Conta excluída");
       await signOut();
       router.push("/");

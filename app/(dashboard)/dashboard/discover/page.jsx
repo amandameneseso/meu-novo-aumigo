@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { useQuery } from "convex/react";
-import { useUser } from "@clerk/nextjs";
 import { api } from "@/convex/_generated/api";
 import PetCard from "@/components/pet-card";
 import { Button } from "@/components/ui/button";
@@ -21,7 +20,6 @@ import { Label } from "@/components/ui/label";
 import LoadingSpinner from "@/components/loading-spinner";
 
 export default function DiscoverPage() {
-  const { user } = useUser();
   const [searchTerm, setSearchTerm] = useState("");
   const [filters, setFilters] = useState({
     type: "",
@@ -37,10 +35,7 @@ export default function DiscoverPage() {
     location: "",
   });
 
-  const currentUser = useQuery(
-    api.users.getUserByClerkId,
-    user?.id ? { clerkId: user.id } : "skip",
-  );
+  const currentUser = useQuery(api.users.getCurrentUser);
   const allPets = useQuery(api.pets.getAllPets);
   const filteredPets = useQuery(api.pets.getFilteredPets, {
     searchTerm,

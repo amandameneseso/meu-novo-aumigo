@@ -1,9 +1,9 @@
 import { mutation, query } from "./_generated/server";
 import { v } from "convex/values";
+import { getCurrentUserOrNull, requireOwner, requireUser } from "./lib/auth";
 
 export const createPet = mutation({
   args: {
-    ownerId: v.id("users"),
     name: v.string(),
     type: v.string(),
     breed: v.string(),
@@ -22,8 +22,11 @@ export const createPet = mutation({
     location: v.string(),
   },
   handler: async (ctx, args) => {
+    // o dono é sempre quem está logado, nunca um id enviado pelo cliente
+    const user = await requireUser(ctx);
     return await ctx.db.insert("pets", {
       ...args,
+      ownerId: user._id,
       isAvailable: true,
       createdAt: Date.now(),
       updatedAt: Date.now(),
@@ -141,34 +144,26 @@ export const getFilteredPets = query({
 });
 
 export const getRecommendedPets = query({
-  args: {
-    userId: v.id("users"),
-    preferences: v.optional(
-      v.object({
-        petType: v.optional(v.array(v.string())),
-        size: v.optional(v.array(v.string())),
-        age: v.optional(v.array(v.string())),
-        activityLevel: v.optional(v.string()),
-        livingSpace: v.optional(v.string()),
-        experience: v.optional(v.string()),
-      }),
-    ),
-  },
-  handler: async (ctx, args) => {
+  args: {},
+  handler: async (ctx) => {
+    // usuário e preferências vêm do servidor, não do cliente
+    const user = await getCurrentUserOrNull(ctx);
+    if (!user) return [];
+
     let pets = await ctx.db
       .query("pets")
       .withIndex("by_availability", (q) => q.eq("isAvailable", true))
       .collect();
 
     // filtrar animais de estimação pertencentes ao usuário
-    pets = pets.filter((pet) => pet.ownerId !== args.userId);
+    pets = pets.filter((pet) => pet.ownerId !== user._id);
 
     // se não houver preferências, retornar todos os animais disponíveis
-    if (!args.preferences) {
+    if (!user.preferences) {
       return pets.slice(0, 12);
     }
 
-    const { petType, size, age, activityLevel } = args.preferences;
+    const { petType, size, age, activityLevel } = user.preferences;
 
     if (petType && petType.length > 0) {
       pets = pets.filter((pet) => petType.includes(pet.type));
@@ -205,7 +200,7 @@ export const getRecommendedPets = query({
         .query("pets")
         .withIndex("by_availability", (q) => q.eq("isAvailable", true))
         .collect();
-      pets = pets.filter((pet) => pet.ownerId !== args.userId);
+      pets = pets.filter((pet) => pet.ownerId !== user._id);
     }
 
     return pets.slice(0, 12);
@@ -252,6 +247,8 @@ export const updatePet = mutation({
   },
   handler: async (ctx, args) => {
     const { id, ...updateData } = args;
+    // só o dono pode editar o pet
+    await requireOwner(ctx, await ctx.db.get(id));
     return await ctx.db.patch(id, {
       ...updateData,
       updatedAt: Date.now(),
@@ -262,6 +259,8 @@ export const updatePet = mutation({
 export const deletePet = mutation({
   args: { id: v.id("pets") },
   handler: async (ctx, args) => {
+    // só o dono pode excluir o pet
+    await requireOwner(ctx, await ctx.db.get(args.id));
     return await ctx.db.delete(args.id);
   },
 });

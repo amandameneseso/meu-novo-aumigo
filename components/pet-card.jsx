@@ -20,12 +20,8 @@ export default function PetCard({ pet, currentUserId }) {
   );
   const application = useQuery(
     api.applications.getApplicationByPetAndApplicant,
-    currentUserId && pet._id
-      ? {
-          petId: pet._id,
-          applicantId: currentUserId,
-        }
-      : "skip",
+    // o solicitante é sempre o usuário logado (definido no servidor)
+    currentUserId && pet._id ? { petId: pet._id } : "skip",
   );
 
   const getButtonContent = () => {

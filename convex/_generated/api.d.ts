@@ -9,6 +9,8 @@
  */
 
 import type * as applications from "../applications.js";
+import type * as lib_auth from "../lib/auth.js";
+import type * as lib_notifications from "../lib/notifications.js";
 import type * as notifications from "../notifications.js";
 import type * as pets from "../pets.js";
 import type * as users from "../users.js";
@@ -21,6 +23,8 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   applications: typeof applications;
+  "lib/auth": typeof lib_auth;
+  "lib/notifications": typeof lib_notifications;
   notifications: typeof notifications;
   pets: typeof pets;
   users: typeof users;

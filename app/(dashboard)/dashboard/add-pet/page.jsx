@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { useQuery, useMutation } from "convex/react";
-import { useUser } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 import { api } from "@/convex/_generated/api";
 import { Button } from "@/components/ui/button";
@@ -33,7 +32,6 @@ import { toast } from "sonner";
 
 export default function AddPetPage() {
   const router = useRouter();
-  const { user } = useUser();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [petData, setPetData] = useState({
     name: "",
@@ -54,10 +52,7 @@ export default function AddPetPage() {
     location: "",
   });
 
-  const currentUser = useQuery(
-    api.users.getUserByClerkId,
-    user?.id ? { clerkId: user.id } : "skip",
-  );
+  const currentUser = useQuery(api.users.getCurrentUser);
   const createPet = useMutation(api.pets.createPet);
 
   const handleInputChange = (field, value) => {
@@ -110,7 +105,6 @@ export default function AddPetPage() {
 
     try {
       await createPet({
-        ownerId: currentUser._id,
         name: petData.name,
         type: petData.type,
         breed: petData.breed,

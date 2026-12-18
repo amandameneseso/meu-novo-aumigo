@@ -1,7 +1,6 @@
 "use client";
 
 import { useQuery, useMutation } from "convex/react";
-import { useUser } from "@clerk/nextjs";
 import { api } from "@/convex/_generated/api";
 import { Button } from "@/components/ui/button";
 import {
@@ -18,15 +17,11 @@ import { toast } from "sonner";
 import LoadingSpinner from "@/components/loading-spinner";
 
 export default function NotificationsPage() {
-  const { user } = useUser();
 
-  const currentUser = useQuery(
-    api.users.getUserByClerkId,
-    user?.id ? { clerkId: user.id } : "skip",
-  );
+  const currentUser = useQuery(api.users.getCurrentUser);
   const notifications = useQuery(
     api.notifications.getNotificationsByUser,
-    currentUser?._id ? { userId: currentUser._id } : "skip",
+    currentUser ? {} : "skip",
   );
   const markAsRead = useMutation(api.notifications.markAsRead);
 

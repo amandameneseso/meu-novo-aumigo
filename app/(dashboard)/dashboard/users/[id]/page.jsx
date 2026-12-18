@@ -1,7 +1,6 @@
 "use client";
 
 import { useQuery } from "convex/react";
-import { useUser } from "@clerk/nextjs";
 import { useParams, useRouter } from "next/navigation";
 import { api } from "@/convex/_generated/api";
 import { Button } from "@/components/ui/button";
@@ -31,12 +30,8 @@ import LoadingSpinner from "@/components/loading-spinner";
 export default function UserProfilePage() {
   const { id } = useParams();
   const router = useRouter();
-  const { user } = useUser();
 
-  const currentUser = useQuery(
-    api.users.getUserByClerkId,
-    user?.id ? { clerkId: user.id } : "skip",
-  );
+  const currentUser = useQuery(api.users.getCurrentUser);
 
   const profileUser = useQuery(api.users.getUserById, { id: id });
   const userPets = useQuery(
@@ -98,10 +93,12 @@ export default function UserProfilePage() {
                     </div>
                   )}
 
-                  <div className="flex items-center space-x-2">
-                    <Mail className="size-4 shrink-0" />
-                    <span>{profileUser.email}</span>
-                  </div>
+                  {profileUser.email && (
+                    <div className="flex items-center space-x-2">
+                      <Mail className="size-4 shrink-0" />
+                      <span>{profileUser.email}</span>
+                    </div>
+                  )}
 
                   {profileUser.phone && (
                     <div className="flex items-center space-x-2">

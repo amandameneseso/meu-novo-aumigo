@@ -20,13 +20,10 @@ import Link from "next/link";
 export default function Header({ onMenuClick }) {
   const { user } = useUser();
 
-  const currentUser = useQuery(
-    api.users.getUserByClerkId,
-    user?.id ? { clerkId: user.id } : "skip",
-  );
+  const currentUser = useQuery(api.users.getCurrentUser);
   const unreadCount = useQuery(
     api.notifications.getUnreadCount,
-    currentUser?._id ? { userId: currentUser._id } : "skip",
+    currentUser ? {} : "skip",
   );
 
   return (
