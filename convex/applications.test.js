@@ -165,6 +165,31 @@ describe("leitura das solicitações", () => {
     expect(await get(carla)).toBeNull();
   });
 
+  test("listas vêm com as mais recentes primeiro", async () => {
+    const { ana, bia } = await seed();
+    const pet2 = await ana.as.mutation(
+      api.pets.createPet,
+      validPet({ name: "Segundo" }),
+    );
+    const pet3 = await ana.as.mutation(
+      api.pets.createPet,
+      validPet({ name: "Terceiro" }),
+    );
+    const first = await apply(bia, pet2);
+    const second = await apply(bia, pet3);
+
+    const sent = await bia.as.query(
+      api.applications.getApplicationsByApplicant,
+      {},
+    );
+    const received = await ana.as.query(
+      api.applications.getApplicationsByOwner,
+      {},
+    );
+    expect(sent.map((a) => a._id)).toEqual([second, first]);
+    expect(received.map((a) => a._id)).toEqual([second, first]);
+  });
+
   test("listas de enviadas e recebidas são do usuário logado", async () => {
     const { ana, bia, petId } = await seed();
     await apply(bia, petId);

@@ -76,7 +76,7 @@ export const getApplicationById = query({
   },
 });
 
-// Solicitações enviadas pelo usuário logado.
+// Solicitações enviadas pelo usuário logado, mais recentes primeiro.
 export const getApplicationsByApplicant = query({
   args: {},
   handler: async (ctx) => {
@@ -86,11 +86,12 @@ export const getApplicationsByApplicant = query({
     return await ctx.db
       .query("adoptionApplications")
       .withIndex("by_applicant", (q) => q.eq("applicantId", user._id))
+      .order("desc")
       .collect();
   },
 });
 
-// Solicitações recebidas pelo usuário logado (para os pets dele).
+// Solicitações recebidas pelo usuário logado (para os pets dele), mais recentes primeiro.
 export const getApplicationsByOwner = query({
   args: {},
   handler: async (ctx) => {
@@ -100,6 +101,7 @@ export const getApplicationsByOwner = query({
     return await ctx.db
       .query("adoptionApplications")
       .withIndex("by_owner", (q) => q.eq("ownerId", user._id))
+      .order("desc")
       .collect();
   },
 });
