@@ -92,7 +92,7 @@ export default function LandingPage() {
               <div className="w-10 h-10 bg-primary-500 rounded-full flex items-center justify-center text-white">
                 <PawPrint className="w-6 h-6" />
               </div>
-              <span className="font-heading text-2xl font-bold text-neutral-900">Focinhos Carentes</span>
+              <span className="font-heading text-2xl font-bold text-neutral-900">Caramelos Carentes</span>
             </div>
 
             {/* Desktop Navigation */}
@@ -403,7 +403,7 @@ export default function LandingPage() {
             <div className="col-span-1 md:col-span-1">
               <div className="flex items-center gap-2 mb-6 text-white">
                 <PawPrint className="w-6 h-6" />
-                <span className="font-heading text-xl font-bold">Focinhos Carentes</span>
+                <span className="font-heading text-xl font-bold">Caramelos Carentes</span>
               </div>
               <p className="text-sm leading-relaxed mb-6">
                 Dedicados a resgatar, reabilitar e realocar animais necessitados. Cada vida importa, cada história conta.
@@ -448,14 +448,14 @@ export default function LandingPage() {
                 </li>
                 <li className="flex items-center gap-2">
                   <Mail className="w-4 h-4 shrink-0" />
-                  <span>contato@focinhoscarentes.org</span>
+                  <span>contato@carameloscarentes.org</span>
                 </li>
               </ul>
             </div>
           </div>
           
           <div className="border-t border-neutral-800 pt-8 flex flex-col md:flex-row justify-between items-center text-xs">
-            <p>&copy; 2024 Focinhos Carentes. Todos os direitos reservados.</p>
+            <p>&copy; 2024 Caramelos Carentes. Todos os direitos reservados.</p>
             <div className="flex space-x-6 mt-4 md:mt-0">
               <a href="#" className="hover:text-white transition-colors">Política de Privacidade</a>
               <a href="#" className="hover:text-white transition-colors">Termos de Uso</a>

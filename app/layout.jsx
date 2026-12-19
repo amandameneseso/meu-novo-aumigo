@@ -18,14 +18,21 @@ const playfair = Playfair_Display({
 });
 
 export const metadata = {
-  title: "Focinhos Carentes - Give a Life a Second Chance",
-  description: "Every animal deserves a loving home. Join our community of compassionate hearts and find your perfect companion today.",
+  title: "Caramelos Carentes - Dê a uma vida uma segunda chance",
+  description:
+    "Todo animal merece um lar cheio de amor. Encontre seu novo companheiro ou cadastre um pet para adoção no Caramelos Carentes.",
+  applicationName: "Caramelos Carentes",
+  openGraph: {
+    siteName: "Caramelos Carentes",
+    locale: "pt_BR",
+    type: "website",
+  },
 };
 
 export default function RootLayout({ children }) {
   return (
     <ClerkProvider>
-      <html lang="en" className="scroll-smooth">
+      <html lang="pt-BR" className="scroll-smooth">
         <body
           className={`${inter.variable} ${playfair.variable} font-sans antialiased bg-background-50 text-neutral-900`}
         >

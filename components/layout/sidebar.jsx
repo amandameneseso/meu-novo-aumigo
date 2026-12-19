@@ -80,7 +80,7 @@ export default function Sidebar({ isOpen, onClose }) {
           <Link href="/dashboard">
             <div className="flex items-center space-x-2">
               <PawPrint className="size-8 text-orange-500 mr-4" />
-              <span className="text-l font-bold">Meu Novo Aumigo</span>
+              <span className="text-l font-bold">Caramelos Carentes</span>
             </div>
           </Link>
           <Button

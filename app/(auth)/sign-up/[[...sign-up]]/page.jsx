@@ -26,7 +26,7 @@ export default function SignUpPage() {
           </div>
 
           <h1 className="text-3xl font-bold text-gray-900">
-            Meu novo aumigo
+            Caramelos Carentes
           </h1>
           <p className="mt-2">Bem-vindo! Registre-se e encontre seu mais novo amigo aqui.</p>
         </div>
