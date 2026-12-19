@@ -1,36 +1,124 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# Caramelos Carentes
 
-## Getting Started
+Plataforma de adoção de animais: quem quer doar cadastra o pet com fotos, e quem quer adotar encontra pets, envia solicitações de adoção e acompanha o andamento por notificações.
 
-First, run the development server:
+## Funcionalidades
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- Cadastro, edição e exclusão de pets, com upload de fotos
+- Busca de pets com filtros e recomendações a partir das preferências do usuário
+- Solicitações de adoção: o dono aceita ou rejeita; ao aceitar uma, o pet fica indisponível e as outras solicitações pendentes são encerradas
+- Notificações (marcar como lida, marcar todas, excluir)
+- Perfil público do usuário; o contato só aparece quando faz sentido (dono de pets ou envolvido numa solicitação)
+- Exclusão de conta, que apaga os dados no Convex e o login no Clerk
+
+## Tecnologias
+
+- [Next.js 16](https://nextjs.org) (App Router) + React 19, em JavaScript
+- [Convex](https://convex.dev): banco de dados e funções de backend
+- [Clerk](https://clerk.com): login e cadastro
+- [UploadThing](https://uploadthing.com): upload das fotos dos pets
+- Tailwind CSS 4 + [shadcn/ui](https://ui.shadcn.com)
+
+## Estrutura
+
+```
+app/                 páginas (App Router)
+  (auth)/            login e cadastro (Clerk)
+  (dashboard)/       área logada (/dashboard/...)
+  api/uploadthing/   rota de upload
+components/          componentes React (ui/ = shadcn)
+convex/              backend: schema e funções
+  lib/auth.js        checagens de login e de dono do registro
+providers/           provider do Convex integrado ao Clerk
+proxy.js             middleware do Clerk (rotas protegidas)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Como rodar localmente
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+Pré-requisitos: Node.js 20+ e contas no Convex, no Clerk e no UploadThing.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Instale as dependências:
 
-## Learn More
+   ```bash
+   npm install
+   ```
 
-To learn more about Next.js, take a look at the following resources:
+2. Inicie o Convex (deixe rodando num terminal):
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+   ```bash
+   npx convex dev
+   ```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+   Na primeira vez ele pede login e para escolher (ou criar) o projeto, e já
+   grava `CONVEX_DEPLOYMENT`, `NEXT_PUBLIC_CONVEX_URL` e
+   `NEXT_PUBLIC_CONVEX_SITE_URL` no `.env.local`. Enquanto estiver rodando, ele
+   publica no deployment de desenvolvimento cada alteração feita em `convex/`.
 
-## Deploy on Vercel
+3. Complete o `.env.local` e configure o Convex (veja
+   [Variáveis de ambiente](#variáveis-de-ambiente)).
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+4. Em outro terminal, inicie o Next:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+   ```bash
+   npm run dev
+   ```
+
+   Acesse http://localhost:3000.
+
+### Scripts
+
+| Comando         | O que faz                                    |
+| --------------- | -------------------------------------------- |
+| `npm run dev`   | servidor de desenvolvimento                  |
+| `npm run build` | build de produção                            |
+| `npm run start` | serve o build de produção                    |
+| `npm run lint`  | ESLint                                       |
+
+## Variáveis de ambiente
+
+### No `.env.local` (Next.js)
+
+O arquivo `.env.local` não vai para o Git. Ele precisa ter:
+
+| Variável                            | Onde conseguir                                                  |
+| ----------------------------------- | --------------------------------------------------------------- |
+| `CONVEX_DEPLOYMENT`                 | gerada pelo `npx convex dev`                                    |
+| `NEXT_PUBLIC_CONVEX_URL`            | gerada pelo `npx convex dev`                                    |
+| `NEXT_PUBLIC_CONVEX_SITE_URL`       | gerada pelo `npx convex dev`                                    |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Clerk Dashboard → API Keys                                      |
+| `CLERK_SECRET_KEY`                  | Clerk Dashboard → API Keys (secreta)                            |
+| `UPLOADTHING_TOKEN`                 | UploadThing Dashboard → API Keys (secreta)                      |
+
+### No Convex
+
+As funções do Convex não leem o `.env.local`. A variável abaixo precisa ser
+definida no próprio deployment:
+
+| Variável                 | Valor                                                                  |
+| ------------------------ | ---------------------------------------------------------------------- |
+| `CLERK_JWT_ISSUER_DOMAIN` | Frontend API URL do Clerk, ex.: `https://seu-app.clerk.accounts.dev` |
+
+```bash
+npx convex env set CLERK_JWT_ISSUER_DOMAIN https://seu-app.clerk.accounts.dev
+```
+
+No Clerk, ative a integração com o Convex (Clerk Dashboard → Integrations →
+Convex), para que o token de login seja aceito pelo Convex
+(`convex/auth.config.js`).
+
+## Deploy (Vercel)
+
+Produção e desenvolvimento usam deployments do Convex separados.
+
+- **Build Command** na Vercel: `npx convex deploy --cmd 'npm run build'`
+- **Variáveis na Vercel (Production):** `CONVEX_DEPLOY_KEY` (Convex Dashboard →
+  Settings → Deploy Keys, deployment de produção),
+  `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` e `UPLOADTHING_TOKEN`.
+  Não defina `NEXT_PUBLIC_CONVEX_URL` nem `CONVEX_DEPLOYMENT` na Vercel: o
+  `convex deploy` define a URL de produção durante o build.
+- No deployment de **produção** do Convex, defina também o
+  `CLERK_JWT_ISSUER_DOMAIN`:
+
+  ```bash
+  npx convex env set CLERK_JWT_ISSUER_DOMAIN https://seu-app.clerk.accounts.dev --prod
+  ```
