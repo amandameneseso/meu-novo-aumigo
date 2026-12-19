@@ -25,7 +25,6 @@ import { toast } from "sonner";
 import LoadingSpinner from "@/components/loading-spinner";
 
 export default function NotificationsPage() {
-
   const currentUser = useQuery(api.users.getCurrentUser);
   const notifications = useQuery(
     api.notifications.getNotificationsByUser,
@@ -47,7 +46,9 @@ export default function NotificationsPage() {
       );
     } catch (error) {
       console.error("Erro ao marcar todas como lidas", error);
-      toast.error("Falha ao marcar as notificações como lidas. Tente novamente.");
+      toast.error(
+        "Falha ao marcar as notificações como lidas. Tente novamente.",
+      );
     }
   };
 
@@ -84,19 +85,25 @@ export default function NotificationsPage() {
     }
   };
 
+  // Abrir a notificação também a marca como lida (o número do sininho cai).
+  const markReadOnOpen = (notification) => {
+    if (!notification.isRead) {
+      markAsRead({ id: notification._id }).catch((error) =>
+        console.error("Erro ao marcar notificação como lida", error),
+      );
+    }
+  };
+
   const getNotificationAction = (notification) => {
     switch (notification.type) {
       case "adoption_request":
-        return (
-          <Link href={`/dashboard/applications/${notification.relatedId}`}>
-            <Button size="sm" variant="outline">
-              Ver solicitação
-            </Button>
-          </Link>
-        );
       case "application_update":
+        // relatedId é o id da solicitação nos dois tipos
         return (
-          <Link href={`/dashboard/applications`}>
+          <Link
+            href={`/dashboard/applications/${notification.relatedId}`}
+            onClick={() => markReadOnOpen(notification)}
+          >
             <Button size="sm" variant="outline">
               Ver solicitação
             </Button>
@@ -203,7 +210,9 @@ export default function NotificationsPage() {
                 Nenhuma notificação ainda.
               </h3>
               <p className="mb-4">
-                Você receberá notificações quando alguém enviar uma solicitação de adoção aos seus pets ou quando houver atualizações sobre suas solicitações.
+                Você receberá notificações quando alguém enviar uma solicitação
+                de adoção aos seus pets ou quando houver atualizações sobre suas
+                solicitações.
               </p>
 
               <Link href="/dashboard/discover">
