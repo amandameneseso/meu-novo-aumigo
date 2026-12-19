@@ -1,6 +1,14 @@
-import { mutation, query } from "./_generated/server";
+import { internalMutation, mutation, query } from "./_generated/server";
+import { paginationOptsValidator } from "convex/server";
 import { ConvexError, v } from "convex/values";
 import { getCurrentUserOrNull, requireOwner, requireUser } from "./lib/auth";
+
+// Texto usado pelo search index "search_text" (o índice busca em um campo só).
+function buildSearchText(pet) {
+  return [pet.name, pet.breed, pet.type, pet.description]
+    .filter(Boolean)
+    .join(" ");
+}
 
 // Fotos de pets só podem vir do UploadThing (mesma lista do next.config.mjs).
 function isAllowedImageUrl(value) {
@@ -47,6 +55,7 @@ export const createPet = mutation({
     assertValidImages(args.images);
     return await ctx.db.insert("pets", {
       ...args,
+      searchText: buildSearchText(args),
       ownerId: user._id,
       isAvailable: true,
       createdAt: Date.now(),
@@ -55,17 +64,31 @@ export const createPet = mutation({
   },
 });
 
-export const getAllPets = query({
-  handler: async (ctx, args) => {
-    return await ctx.db
-      .query("pets")
-      .withIndex("by_availability", (q) => q.eq("isAvailable", true))
-      .collect();
-  },
-});
+// Faixas de idade usadas nos filtros e nas preferências.
+function matchesAgeRange(petAge, range) {
+  switch (range) {
+    case "filhote":
+      return petAge <= 2;
+    case "jovem":
+      return petAge >= 3 && petAge <= 7;
+    case "adulto":
+      return petAge >= 8;
+    default:
+      return true;
+  }
+}
 
+// Busca paginada da página Adotar.
+// - Com termo de busca: usa o search index "search_text" (busca por palavras,
+//   com a última palavra valendo como prefixo: "lab" encontra "Labrador").
+// - Sem termo: usa o índice por disponibilidade (e tipo, se filtrado),
+//   do mais recente para o mais antigo.
+// Os demais filtros rodam no banco com .filter(); só a localização (que é
+// "contém o texto") é filtrada depois, então uma página pode vir com menos
+// itens que o pedido.
 export const getFilteredPets = query({
   args: {
+    paginationOpts: paginationOptsValidator,
     searchTerm: v.string(),
     filters: v.object({
       type: v.string(),
@@ -82,87 +105,93 @@ export const getFilteredPets = query({
     }),
   },
   handler: async (ctx, args) => {
-    let pets = await ctx.db
-      .query("pets")
-      .withIndex("by_availability", (q) => q.eq("isAvailable", true))
-      .collect();
-
-    // Aplicar termo de pesquisa
-    if (args.searchTerm) {
-      const searchLower = args.searchTerm.toLowerCase();
-
-      pets = pets.filter(
-        (pet) =>
-          pet.name.toLowerCase().includes(searchLower) ||
-          pet.breed.toLowerCase().includes(searchLower) ||
-          pet.description.toLowerCase().includes(searchLower) ||
-          pet.type.toLowerCase().includes(searchLower),
-      );
-    }
-
-    // Aplicar filtros
     const { filters } = args;
+    const searchTerm = args.searchTerm.trim();
 
-    if (filters.type) {
-      pets = pets.filter((pet) => pet.type === filters.type);
-    }
-
-    if (filters.size) {
-      pets = pets.filter((pet) => pet.size === filters.size);
-    }
-
-    if (filters.gender) {
-      pets = pets.filter((pet) => pet.gender === filters.gender);
-    }
-
-    if (filters.activityLevel) {
-      pets = pets.filter((pet) => pet.activityLevel === filters.activityLevel);
-    }
-
-    if (filters.goodWithKids) {
-      const value = filters.goodWithKids === "true";
-      pets = pets.filter((pet) => pet.goodWithKids === value);
-    }
-
-    if (filters.goodWithPets) {
-      const value = filters.goodWithPets === "true";
-      pets = pets.filter((pet) => pet.goodWithPets === value);
-    }
-
-    if (filters.isHouseTrained) {
-      const value = filters.isHouseTrained === "true";
-      pets = pets.filter((pet) => pet.isHouseTrained === value);
-    }
-
-    if (filters.isCastrado) {
-      const value = filters.isCastrado === "true";
-      pets = pets.filter((pet) => pet.isCastrado === value);
-    }
-
-    if (filters.location) {
-      pets = pets.filter((pet) =>
-        pet.location.toLowerCase().includes(filters.location.toLowerCase()),
-      );
-    }
-
-    if (filters.age) {
-      pets = pets.filter((pet) => {
-        switch (filters.age) {
-          case "filhote":
-            return pet.age <= 2;
-          case "jovem":
-            return pet.age >= 3 && pet.age <= 7;
-          case "adulto":
-            return pet.age >= 8;
-          default:
-            return true;
+    let pets;
+    if (searchTerm) {
+      pets = ctx.db.query("pets").withSearchIndex("search_text", (q) => {
+        let search = q.search("searchText", searchTerm).eq("isAvailable", true);
+        if (filters.type) search = search.eq("type", filters.type);
+        if (filters.size) search = search.eq("size", filters.size);
+        if (filters.gender) search = search.eq("gender", filters.gender);
+        if (filters.activityLevel) {
+          search = search.eq("activityLevel", filters.activityLevel);
         }
+        return search;
       });
+    } else {
+      pets = (
+        filters.type
+          ? ctx.db
+              .query("pets")
+              .withIndex("by_availability_type", (q) =>
+                q.eq("isAvailable", true).eq("type", filters.type),
+              )
+          : ctx.db
+              .query("pets")
+              .withIndex("by_availability", (q) => q.eq("isAvailable", true))
+      ).order("desc");
     }
 
-    return pets;
+    // filtros que o índice não cobre, aplicados no banco
+    const conditions = [];
+    const field = (q, name) => q.field(name);
+    if (!searchTerm) {
+      if (filters.size) {
+        conditions.push((q) => q.eq(field(q, "size"), filters.size));
+      }
+      if (filters.gender) {
+        conditions.push((q) => q.eq(field(q, "gender"), filters.gender));
+      }
+      if (filters.activityLevel) {
+        conditions.push((q) =>
+          q.eq(field(q, "activityLevel"), filters.activityLevel),
+        );
+      }
+    }
+    for (const key of [
+      "goodWithKids",
+      "goodWithPets",
+      "isHouseTrained",
+      "isCastrado",
+    ]) {
+      if (filters[key]) {
+        const value = filters[key] === "true";
+        conditions.push((q) => q.eq(field(q, key), value));
+      }
+    }
+    if (filters.age === "filhote") {
+      conditions.push((q) => q.lte(field(q, "age"), 2));
+    } else if (filters.age === "jovem") {
+      conditions.push((q) =>
+        q.and(q.gte(field(q, "age"), 3), q.lte(field(q, "age"), 7)),
+      );
+    } else if (filters.age === "adulto") {
+      conditions.push((q) => q.gte(field(q, "age"), 8));
+    }
+    if (conditions.length > 0) {
+      pets = pets.filter((q) => q.and(...conditions.map((c) => c(q))));
+    }
+
+    const result = await pets.paginate(args.paginationOpts);
+
+    const location = filters.location.trim().toLowerCase();
+    if (!location) return result;
+    return {
+      ...result,
+      page: result.page.filter((pet) =>
+        pet.location.toLowerCase().includes(location),
+      ),
+    };
   },
 });
+
+// Até 12 pets recomendados para o usuário logado, de acordo com as
+// preferências. Lê no máximo MAX_SCAN pets disponíveis (os mais recentes),
+// em vez da tabela inteira.
+const MAX_SCAN = 300;
+const RECOMMENDED_COUNT = 12;
 
 export const getRecommendedPets = query({
   args: {},
@@ -171,60 +200,30 @@ export const getRecommendedPets = query({
     const user = await getCurrentUserOrNull(ctx);
     if (!user) return [];
 
-    let pets = await ctx.db
+    const { petType, size, age, activityLevel } = user.preferences ?? {};
+    const matchesPreferences = (pet) =>
+      (!petType?.length || petType.includes(pet.type)) &&
+      (!size?.length || size.includes(pet.size)) &&
+      (!activityLevel || pet.activityLevel === activityLevel) &&
+      (!age?.length || age.some((range) => matchesAgeRange(pet.age, range)));
+
+    const recommended = [];
+    const fallback = []; // disponíveis de outros donos, caso nada combine
+    let scanned = 0;
+    for await (const pet of ctx.db
       .query("pets")
       .withIndex("by_availability", (q) => q.eq("isAvailable", true))
-      .collect();
-
-    // filtrar animais de estimação pertencentes ao usuário
-    pets = pets.filter((pet) => pet.ownerId !== user._id);
-
-    // se não houver preferências, retornar todos os animais disponíveis
-    if (!user.preferences) {
-      return pets.slice(0, 12);
+      .order("desc")) {
+      if (++scanned > MAX_SCAN) break;
+      if (pet.ownerId === user._id) continue;
+      if (fallback.length < RECOMMENDED_COUNT) fallback.push(pet);
+      if (matchesPreferences(pet)) {
+        recommended.push(pet);
+        if (recommended.length >= RECOMMENDED_COUNT) break;
+      }
     }
 
-    const { petType, size, age, activityLevel } = user.preferences;
-
-    if (petType && petType.length > 0) {
-      pets = pets.filter((pet) => petType.includes(pet.type));
-    }
-
-    if (size && size.length > 0) {
-      pets = pets.filter((pet) => size.includes(pet.size));
-    }
-
-    if (activityLevel) {
-      pets = pets.filter((pet) => pet.activityLevel === activityLevel);
-    }
-
-    if (age && age.length > 0) {
-      pets = pets.filter((pet) => {
-        return age.some((ageRange) => {
-          switch (ageRange) {
-            case "filhote":
-              return pet.age <= 2;
-            case "jovem":
-              return pet.age >= 3 && pet.age <= 7;
-            case "adulto":
-              return pet.age >= 8;
-            default:
-              return true;
-          }
-        });
-      });
-    }
-
-    // se não houver preferências, retornar animais aleatórios
-    if (pets.length === 0) {
-      pets = await ctx.db
-        .query("pets")
-        .withIndex("by_availability", (q) => q.eq("isAvailable", true))
-        .collect();
-      pets = pets.filter((pet) => pet.ownerId !== user._id);
-    }
-
-    return pets.slice(0, 12);
+    return recommended.length > 0 ? recommended : fallback;
   },
 });
 
@@ -269,12 +268,34 @@ export const updatePet = mutation({
   handler: async (ctx, args) => {
     const { id, ...updateData } = args;
     // só o dono pode editar o pet
-    await requireOwner(ctx, await ctx.db.get(id));
+    const { doc: pet } = await requireOwner(ctx, await ctx.db.get(id));
     assertValidImages(updateData.images);
     return await ctx.db.patch(id, {
       ...updateData,
+      searchText: buildSearchText({ ...pet, ...updateData }),
       updatedAt: Date.now(),
     });
+  },
+});
+
+// Preenche searchText nos pets cadastrados antes do search index.
+// Rodar uma vez por deployment: npx convex run pets:backfillSearchText
+// (em lotes; repetir enquanto retornar isDone: false).
+export const backfillSearchText = internalMutation({
+  args: { cursor: v.optional(v.union(v.string(), v.null())) },
+  handler: async (ctx, args) => {
+    const { page, isDone, continueCursor } = await ctx.db
+      .query("pets")
+      .paginate({ numItems: 200, cursor: args.cursor ?? null });
+    let updated = 0;
+    for (const pet of page) {
+      const searchText = buildSearchText(pet);
+      if (pet.searchText !== searchText) {
+        await ctx.db.patch(pet._id, { searchText });
+        updated++;
+      }
+    }
+    return { updated, isDone, continueCursor };
   },
 });
 

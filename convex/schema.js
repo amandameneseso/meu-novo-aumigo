@@ -43,12 +43,19 @@ export default defineSchema({
     medicalInfo: v.optional(v.string()),
     adoptionFee: v.optional(v.number()),
     location: v.string(),
+    // nome + raça + tipo + descrição, para o search index (ver pets.js)
+    searchText: v.optional(v.string()),
     createdAt: v.number(),
     updatedAt: v.number(),
   })
     .index("by_owner", ["ownerId"])
     .index("by_type", ["type"])
-    .index("by_availability", ["isAvailable"]),
+    .index("by_availability", ["isAvailable"])
+    .index("by_availability_type", ["isAvailable", "type"])
+    .searchIndex("search_text", {
+      searchField: "searchText",
+      filterFields: ["isAvailable", "type", "size", "gender", "activityLevel"],
+    }),
 
   adoptionApplications: defineTable({
     petId: v.id("pets"),

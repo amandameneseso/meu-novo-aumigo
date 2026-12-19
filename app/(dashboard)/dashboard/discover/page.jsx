@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useQuery } from "convex/react";
+import { useEffect, useState } from "react";
+import { usePaginatedQuery, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import PetCard from "@/components/pet-card";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,8 @@ import { Badge } from "@/components/ui/badge";
 import { Search, Filter, X } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import LoadingSpinner from "@/components/loading-spinner";
+
+const PAGE_SIZE = 20;
 
 export default function DiscoverPage() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -36,12 +38,23 @@ export default function DiscoverPage() {
   });
 
   const currentUser = useQuery(api.users.getCurrentUser);
-  const allPets = useQuery(api.pets.getAllPets);
-  const filteredPets = useQuery(api.pets.getFilteredPets, {
-    searchTerm,
-    filters,
-  });
-  const pets = filteredPets || allPets || [];
+  // espera o usuário parar de digitar antes de buscar
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(searchTerm), 300);
+    return () => clearTimeout(timer);
+  }, [searchTerm]);
+
+  const {
+    results: pets,
+    status,
+    loadMore,
+  } = usePaginatedQuery(
+    api.pets.getFilteredPets,
+    { searchTerm: debouncedSearch, filters },
+    { initialNumItems: PAGE_SIZE },
+  );
+  const isLoadingFirstPage = status === "LoadingFirstPage";
 
   const handleFilterChange = (key, value) => {
     setFilters((prev) => ({
@@ -78,9 +91,7 @@ export default function DiscoverPage() {
     <div className="p-6">
       <div className="mb-8">
         <h1 className="mb-2 text-3xl font-bold">Encontrar pets</h1>
-        <p>
-          Procurando um novo aumigo? Ele também está procurando por você.
-        </p>
+        <p>Procurando um novo aumigo? Ele também está procurando por você.</p>
       </div>
 
       {/* busca e filtros */}
@@ -342,20 +353,42 @@ export default function DiscoverPage() {
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <h2 className="text-2xl font-semibold">
-            {pets.length} {pets.length === 1 ? "pet encontrado" : "pets encontrados"}
+            {isLoadingFirstPage
+              ? "Buscando pets..."
+              : `${pets.length}${status === "Exhausted" ? "" : "+"} ${
+                  pets.length === 1 ? "pet encontrado" : "pets encontrados"
+                }`}
           </h2>
         </div>
 
-        {pets.length > 0 ? (
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5">
-            {pets.map((pet) => (
-              <PetCard
-                key={pet._id}
-                pet={pet}
-                currentUserId={currentUser._id}
-              />
-            ))}
-          </div>
+        {isLoadingFirstPage ? (
+          <LoadingSpinner />
+        ) : pets.length > 0 || status !== "Exhausted" ? (
+          <>
+            {pets.length > 0 && (
+              <div className="grid grid-cols-1 gap-6 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5">
+                {pets.map((pet) => (
+                  <PetCard
+                    key={pet._id}
+                    pet={pet}
+                    currentUserId={currentUser._id}
+                  />
+                ))}
+              </div>
+            )}
+
+            {status !== "Exhausted" && (
+              <div className="flex justify-center">
+                <Button
+                  variant="outline"
+                  onClick={() => loadMore(PAGE_SIZE)}
+                  disabled={status === "LoadingMore"}
+                >
+                  {status === "LoadingMore" ? "Carregando..." : "Carregar mais"}
+                </Button>
+              </div>
+            )}
+          </>
         ) : (
           <Card className="py-12 text-center">
             <CardContent>
@@ -364,7 +397,8 @@ export default function DiscoverPage() {
                 Nenhum pet encontrado
               </h3>
               <p className="mb-4">
-                Tente ajustar seus critérios de busca ou filtros para encontrar mais animais de estimação.
+                Tente ajustar seus critérios de busca ou filtros para encontrar
+                mais animais de estimação.
               </p>
 
               <Button onClick={clearFilters}>Limpar filtros</Button>
