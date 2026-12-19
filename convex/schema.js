@@ -71,6 +71,8 @@ export default defineSchema({
     .index("by_applicant", ["applicantId"])
     .index("by_owner", ["ownerId"]),
 
+  // LEGADO: o chat foi removido do site. A tabela fica para preservar dados
+  // antigos (e é limpa ao excluir a conta em users.deleteUser).
   messages: defineTable({
     applicationId: v.id("adoptionApplications"),
     senderId: v.id("users"),

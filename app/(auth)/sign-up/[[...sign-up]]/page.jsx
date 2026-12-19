@@ -49,7 +49,7 @@ export default function SignUpPage() {
             </div>
             <div className="flex items-center justify-center space-x-2">
               <div className="size-2 rounded-full bg-orange-500"></div>
-              <span>Mensagens diretas com donos de animais</span>
+              <span>Contato direto com quem está doando</span>
             </div>
             <div className="flex items-center justify-center space-x-2">
               <div className="size-2 rounded-full bg-orange-500"></div>

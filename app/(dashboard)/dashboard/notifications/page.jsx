@@ -41,7 +41,7 @@ export default function NotificationsPage() {
         return <PawPrint className="size-5 text-orange-500" />;
       case "application_update":
         return <Check className="size-5 text-green-500" />;
-      case "message":
+      case "message": // legado: notificações antigas do chat removido
         return <MessageCircle className="size-5 text-blue-500" />;
       default:
         return <Bell className="size-5 text-gray-500" />;
@@ -63,16 +63,6 @@ export default function NotificationsPage() {
           <Link href={`/dashboard/applications`}>
             <Button size="sm" variant="outline">
               Ver solicitação
-            </Button>
-          </Link>
-        );
-      case "message":
-        return (
-          <Link
-            href={`/dashboard/messages?application=${notification.relatedId}`}
-          >
-            <Button size="sm" variant="outline">
-              Ver mensagem
             </Button>
           </Link>
         );

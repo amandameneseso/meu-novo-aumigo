@@ -104,11 +104,9 @@ export default function Pet() {
         );
       case "aceita":
         return (
-          <Link href={`/dashboard/messages?application=${application._id}`}>
-            <Button className="w-full bg-green-500 hover:bg-green-600">
-              Enviar mensagem ao dono
-            </Button>
-          </Link>
+          <Button className="w-full bg-green-500 text-white" disabled>
+            Adoção aceita!
+          </Button>
         );
       case "rejeitada":
         return (

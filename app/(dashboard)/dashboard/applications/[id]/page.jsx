@@ -27,7 +27,6 @@ import {
   Phone,
   MapPin,
   Calendar,
-  MessageCircle,
 } from "lucide-react";
 import LoadingSpinner from "@/components/loading-spinner";
 
@@ -341,17 +340,6 @@ export default function ApplicationDetailsPage() {
                     Rejeitar
                   </Button>
                 </div>
-              )}
-
-              {application.status === "aceita" && (
-                <Link
-                  href={`/dashboard/messages?application=${application._id}`}
-                >
-                  <Button className="w-full">
-                    <MessageCircle className="mr-2 size-4" />
-                    Enviar mensagem
-                  </Button>
-                </Link>
               )}
             </CardContent>
           </Card>

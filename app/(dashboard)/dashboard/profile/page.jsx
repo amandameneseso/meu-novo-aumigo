@@ -231,10 +231,10 @@ export default function ProfilePage() {
 
                       {application.status === "aceita" && (
                         <Link
-                          href={`/dashboard/messages?application=${application._id}`}
+                          href={`/dashboard/pets/${application.petId}`}
                         >
                           <Button size="sm" variant="outline">
-                            Enviar mensagem
+                            Ver contato do dono
                           </Button>
                         </Link>
                       )}
