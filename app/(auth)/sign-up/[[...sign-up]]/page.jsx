@@ -1,8 +1,4 @@
-"use client";
-
-import React from "react";
 import { SignUp } from "@clerk/nextjs";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { PawPrint, ArrowLeft } from "lucide-react";
 import Link from "next/link";
 
