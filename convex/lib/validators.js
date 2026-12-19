@@ -16,7 +16,7 @@ export const petGender = oneOf("Macho", "Fêmea");
 
 export const activityLevel = oneOf("Baixo", "Médio", "Alto");
 
-export const ageRange = oneOf("filhote", "jovem", "adulto");
+export const ageRange = oneOf("filhote", "adulto", "idoso");
 
 export const applicationStatus = oneOf("pendente", "aceita", "rejeitada");
 

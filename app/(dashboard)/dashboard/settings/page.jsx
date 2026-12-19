@@ -333,9 +333,9 @@ export default function SettingsPage() {
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 {[
-                  { value: "filhote", label: "Filhote (0-2 anos)" },
-                  { value: "jovem", label: "Jovem (3-7 anos)" },
-                  { value: "adulto", label: "Adulto (8+ anos)" },
+                  { value: "filhote", label: "Filhote (0-1 ano)" },
+                  { value: "adulto", label: "Adulto (2-7 anos)" },
+                  { value: "idoso", label: "Idoso (8+ anos)" },
                 ].map((age) => (
                   <div key={age.value} className="flex items-center space-x-2">
                     <Checkbox

@@ -158,17 +158,28 @@ describe("getFilteredPets", () => {
     expect((await search(t, "sia")).page.map((p) => p.name)).toEqual(["Mia"]);
   });
 
-  test("filtros de tipo e de idade", async () => {
+  test("filtro de tipo", async () => {
     const { t } = await seed();
     expect(
       (await search(t, "", { type: "gato" })).page.map((p) => p.name),
     ).toEqual(["Mia"]);
-    expect(
-      (await search(t, "", { age: "filhote" })).page.map((p) => p.name),
-    ).toEqual(["Thor"]);
-    expect(
-      (await search(t, "", { age: "adulto" })).page.map((p) => p.name),
-    ).toEqual(["Mia"]);
+  });
+
+  test("faixas de idade: filhote 0-1, adulto 2-7, idoso 8+", async () => {
+    const t = setupTest();
+    const ana = await createUser(t, "ana");
+    for (const age of [0, 1, 2, 7, 8]) {
+      await ana.as.mutation(
+        api.pets.createPet,
+        validPet({ name: `Pet ${age}`, age }),
+      );
+    }
+    const ages = async (range) =>
+      (await search(t, "", { age: range })).page.map((p) => p.age).sort();
+
+    expect(await ages("filhote")).toEqual([0, 1]);
+    expect(await ages("adulto")).toEqual([2, 7]);
+    expect(await ages("idoso")).toEqual([8]);
   });
 
   test("paginação devolve as páginas sem repetir", async () => {
@@ -204,6 +215,34 @@ describe("getRecommendedPets", () => {
 
     const recommended = await bia.as.query(api.pets.getRecommendedPets, {});
     expect(recommended.map((p) => p.name)).toEqual(["Thor"]);
+  });
+
+  test("preferência de idade usa as mesmas faixas", async () => {
+    const t = setupTest();
+    const ana = await createUser(t, "ana");
+    const bia = await createUser(t, "bia");
+    for (const age of [1, 2, 8]) {
+      await ana.as.mutation(
+        api.pets.createPet,
+        validPet({ name: `Pet ${age}`, age }),
+      );
+    }
+    await bia.as.mutation(api.users.updateUser, {
+      preferences: { age: ["filhote", "idoso"] },
+    });
+
+    const recommended = await bia.as.query(api.pets.getRecommendedPets, {});
+    expect(recommended.map((p) => p.age).sort()).toEqual([1, 8]);
+  });
+
+  test("valor antigo de faixa de idade é recusado", async () => {
+    const t = setupTest();
+    const ana = await createUser(t, "ana");
+    await expect(
+      ana.as.mutation(api.users.updateUser, {
+        preferences: { age: ["jovem"] },
+      }),
+    ).rejects.toThrow(/validator/i);
   });
 
   test("sem pet compatível, mostra outros disponíveis", async () => {

@@ -65,18 +65,17 @@ export const createPet = mutation({
   },
 });
 
-// Faixas de idade usadas nos filtros e nas preferências.
+// Faixas de idade (em anos inteiros) usadas nos filtros e nas preferências.
+// Se mudar, ajuste também os textos em discover/page.jsx e settings/page.jsx.
+const AGE_RANGES = {
+  filhote: { min: 0, max: 1 },
+  adulto: { min: 2, max: 7 },
+  idoso: { min: 8, max: Infinity },
+};
+
 function matchesAgeRange(petAge, range) {
-  switch (range) {
-    case "filhote":
-      return petAge <= 2;
-    case "jovem":
-      return petAge >= 3 && petAge <= 7;
-    case "adulto":
-      return petAge >= 8;
-    default:
-      return true;
-  }
+  const r = AGE_RANGES[range];
+  return !r || (petAge >= r.min && petAge <= r.max);
 }
 
 // Busca paginada da página Adotar.
@@ -162,14 +161,12 @@ export const getFilteredPets = query({
         conditions.push((q) => q.eq(field(q, key), value));
       }
     }
-    if (filters.age === "filhote") {
-      conditions.push((q) => q.lte(field(q, "age"), 2));
-    } else if (filters.age === "jovem") {
-      conditions.push((q) =>
-        q.and(q.gte(field(q, "age"), 3), q.lte(field(q, "age"), 7)),
-      );
-    } else if (filters.age === "adulto") {
-      conditions.push((q) => q.gte(field(q, "age"), 8));
+    const ageRange = AGE_RANGES[filters.age];
+    if (ageRange) {
+      conditions.push((q) => q.gte(field(q, "age"), ageRange.min));
+      if (ageRange.max !== Infinity) {
+        conditions.push((q) => q.lte(field(q, "age"), ageRange.max));
+      }
     }
     if (conditions.length > 0) {
       pets = pets.filter((q) => q.and(...conditions.map((c) => c(q))));

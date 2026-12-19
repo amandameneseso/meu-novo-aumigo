@@ -189,11 +189,9 @@ export default function DiscoverPage() {
 
                 <SelectContent>
                   <SelectItem value="all">Todos</SelectItem>
-                  <SelectItem value="filhote">Filhote (0-2 anos)</SelectItem>
-                  <SelectItem value="jovem">Jovem (3-7 anos)</SelectItem>
-                  <SelectItem value="adulto">
-                    Adulto (8 anos ou mais)
-                  </SelectItem>
+                  <SelectItem value="filhote">Filhote (0-1 ano)</SelectItem>
+                  <SelectItem value="adulto">Adulto (2-7 anos)</SelectItem>
+                  <SelectItem value="idoso">Idoso (8 anos ou mais)</SelectItem>
                 </SelectContent>
               </Select>
             </div>
