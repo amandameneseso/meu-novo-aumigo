@@ -5,7 +5,8 @@ const f = createUploadthing();
 
 export const ourFileRouter = {
   petImages: f({
-    image: { maxFileSize: "10MB", maxFileCount: 10 },
+    // limite de 5 fotos por pet (também em components/pet-form.jsx e convex/pets.js)
+    image: { maxFileSize: "10MB", maxFileCount: 5 },
   })
     .middleware(async () => {
       const { userId } = await auth();

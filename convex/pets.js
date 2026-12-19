@@ -25,8 +25,14 @@ function isAllowedImageUrl(value) {
   );
 }
 
+const MAX_PET_IMAGES = 5;
+
 function assertValidImages(images) {
-  if (images && !images.every(isAllowedImageUrl)) {
+  if (!images) return;
+  if (images.length > MAX_PET_IMAGES) {
+    throw new ConvexError(`No máximo ${MAX_PET_IMAGES} fotos por pet`);
+  }
+  if (!images.every(isAllowedImageUrl)) {
     throw new ConvexError("Imagem inválida: envie as fotos pelo formulário");
   }
 }

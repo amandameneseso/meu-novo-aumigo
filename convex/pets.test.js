@@ -69,6 +69,24 @@ describe("createPet", () => {
   });
 });
 
+test("aceita até 5 fotos e recusa 6, ao criar e ao editar", async () => {
+  const t = setupTest();
+  const ana = await createUser(t, "ana");
+  const fotos = (n) =>
+    Array.from({ length: n }, (_, i) => `https://abc.ufs.sh/f/${i}.jpg`);
+
+  const petId = await ana.as.mutation(
+    api.pets.createPet,
+    validPet({ images: fotos(5) }),
+  );
+  await expect(
+    ana.as.mutation(api.pets.createPet, validPet({ images: fotos(6) })),
+  ).rejects.toThrow("No máximo 5 fotos");
+  await expect(
+    ana.as.mutation(api.pets.updatePet, { id: petId, images: fotos(6) }),
+  ).rejects.toThrow("No máximo 5 fotos");
+});
+
 describe("updatePet / deletePet", () => {
   test("o dono edita e o texto de busca é atualizado", async () => {
     const t = setupTest();

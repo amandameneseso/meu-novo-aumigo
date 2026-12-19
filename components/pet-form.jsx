@@ -46,6 +46,9 @@ const EMPTY_PET = {
   isAvailable: true,
 };
 
+// Mesmo limite de convex/pets.js e app/api/uploadthing/core.js.
+const MAX_IMAGES = 5;
+
 const REQUIRED_FIELDS = [
   "name",
   "type",
@@ -102,6 +105,7 @@ export default function PetForm({
 }) {
   const [petData, setPetData] = useState({ ...EMPTY_PET, ...initialValues });
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const remainingImages = MAX_IMAGES - petData.images.length;
 
   const handleChange = (field, value) => {
     setPetData((prev) => ({ ...prev, [field]: value }));
@@ -306,24 +310,43 @@ export default function PetForm({
 
           {/* imagens */}
           <div>
-            <Label>Imagens do animal de estimação *</Label>
+            <Label>
+              Imagens do animal de estimação * ({petData.images.length}/
+              {MAX_IMAGES})
+            </Label>
             <div className="mt-2">
-              <UploadButton
-                endpoint="petImages"
-                onClientUploadComplete={(res) => {
-                  const urls = res.map((file) => file.ufsUrl);
-                  setPetData((prev) => ({
-                    ...prev,
-                    images: [...prev.images, ...urls],
-                  }));
-                  toast.success("Imagens carregadas com sucesso!");
-                }}
-                onUploadError={(error) => {
-                  toast.error("Falha no upload:", {
-                    description: error.message,
-                  });
-                }}
-              />
+              {remainingImages > 0 ? (
+                <UploadButton
+                  endpoint="petImages"
+                  // envia só as que cabem no limite, antes do upload
+                  onBeforeUploadBegin={(files) => {
+                    if (files.length > remainingImages) {
+                      toast.warning(
+                        `Máximo de ${MAX_IMAGES} fotos por pet. Só as ${remainingImages} primeiras serão enviadas.`,
+                      );
+                    }
+                    return files.slice(0, remainingImages);
+                  }}
+                  onClientUploadComplete={(res) => {
+                    const urls = res.map((file) => file.ufsUrl);
+                    setPetData((prev) => ({
+                      ...prev,
+                      images: [...prev.images, ...urls].slice(0, MAX_IMAGES),
+                    }));
+                    toast.success("Imagens carregadas com sucesso!");
+                  }}
+                  onUploadError={(error) => {
+                    toast.error("Falha no upload:", {
+                      description: error.message,
+                    });
+                  }}
+                />
+              ) : (
+                <p className="text-sm text-gray-500">
+                  Limite de {MAX_IMAGES} fotos atingido. Remova uma para enviar
+                  outra.
+                </p>
+              )}
 
               {petData.images.length > 0 && (
                 <div className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-4">
