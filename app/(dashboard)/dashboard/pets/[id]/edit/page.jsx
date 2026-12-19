@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useQuery, useMutation } from "convex/react";
 import { useParams, useRouter } from "next/navigation";
 import { api } from "@/convex/_generated/api";
@@ -58,29 +58,31 @@ export default function EditPetPage() {
   const updatePet = useMutation(api.pets.updatePet);
   const deletePet = useMutation(api.pets.deletePet);
 
-  useEffect(() => {
-    if (pet) {
-      setPetData({
-        name: pet.name || "",
-        type: pet.type || "",
-        breed: pet.breed || "",
-        age: parseInt(pet.age) || "",
-        size: pet.size || "",
-        gender: pet.gender || "",
-        description: pet.description || "",
-        images: pet.images || [],
-        activityLevel: pet.activityLevel || "",
-        goodWithKids: pet.goodWithKids || false,
-        goodWithPets: pet.goodWithPets || false,
-        isHouseTrained: pet.isHouseTrained || false,
-        isCastrado: pet.isCastrado || false,
-        medicalInfo: pet.medicalInfo || "",
-        adoptionFee: pet.adoptionFee?.toString() || "",
-        location: pet.location || "",
-        isAvailable: pet.isAvailable !== undefined ? pet.isAvailable : true,
-      });
-    }
-  }, [pet]);
+  // Preenche o formulário uma vez, quando o pet carrega (durante a renderização,
+  // sem useEffect). Atualizações posteriores do Convex não apagam o que foi digitado.
+  const [loadedPetId, setLoadedPetId] = useState(null);
+  if (pet && pet._id !== loadedPetId) {
+    setLoadedPetId(pet._id);
+    setPetData({
+      name: pet.name || "",
+      type: pet.type || "",
+      breed: pet.breed || "",
+      age: parseInt(pet.age) || "",
+      size: pet.size || "",
+      gender: pet.gender || "",
+      description: pet.description || "",
+      images: pet.images || [],
+      activityLevel: pet.activityLevel || "",
+      goodWithKids: pet.goodWithKids || false,
+      goodWithPets: pet.goodWithPets || false,
+      isHouseTrained: pet.isHouseTrained || false,
+      isCastrado: pet.isCastrado || false,
+      medicalInfo: pet.medicalInfo || "",
+      adoptionFee: pet.adoptionFee?.toString() || "",
+      location: pet.location || "",
+      isAvailable: pet.isAvailable !== undefined ? pet.isAvailable : true,
+    });
+  }
 
   const handleInputChange = (field, value) => {
     setPetData((prev) => ({

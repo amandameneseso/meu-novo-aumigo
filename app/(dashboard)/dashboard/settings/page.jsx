@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { useClerk, useUser } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
@@ -73,27 +73,29 @@ export default function SettingsPage() {
   const updateUser = useMutation(api.users.updateUser);
   const deleteUser = useMutation(api.users.deleteUser);
 
-  useEffect(() => {
-    if (currentUser) {
-      setProfileData({
-        name: currentUser.name || "",
-        bio: currentUser.bio || "",
-        location: currentUser.location || "",
-        phone: currentUser.phone || "",
-      });
+  // Preenche o formulário uma vez, quando o usuário carrega (durante a
+  // renderização, sem useEffect). Atualizações posteriores não apagam a edição.
+  const [loadedUserId, setLoadedUserId] = useState(null);
+  if (currentUser && currentUser._id !== loadedUserId) {
+    setLoadedUserId(currentUser._id);
+    setProfileData({
+      name: currentUser.name || "",
+      bio: currentUser.bio || "",
+      location: currentUser.location || "",
+      phone: currentUser.phone || "",
+    });
 
-      if (currentUser.preferences) {
-        setPreferences({
-          petType: currentUser.preferences.petType || [],
-          size: currentUser.preferences.size || [],
-          age: currentUser.preferences.age || [],
-          activityLevel: currentUser.preferences.activityLevel || "",
-          livingSpace: currentUser.preferences.livingSpace || "",
-          experience: currentUser.preferences.experience || "",
-        });
-      }
+    if (currentUser.preferences) {
+      setPreferences({
+        petType: currentUser.preferences.petType || [],
+        size: currentUser.preferences.size || [],
+        age: currentUser.preferences.age || [],
+        activityLevel: currentUser.preferences.activityLevel || "",
+        livingSpace: currentUser.preferences.livingSpace || "",
+        experience: currentUser.preferences.experience || "",
+      });
     }
-  }, [currentUser]);
+  }
 
   const handleProfileChange = (field, value) => {
     setProfileData((prev) => ({
@@ -480,11 +482,15 @@ export default function SettingsPage() {
                       </ul>
                     </AlertDialogDescription> */}
                   <div className="text-muted-foreground text-sm">
-                    Esta ação é irreversível. Ela excluirá permanentemente sua conta e removerá todos os seus dados de nossos servidores, incluindo:
+                    Esta ação é irreversível. Ela excluirá permanentemente sua
+                    conta e removerá todos os seus dados de nossos servidores,
+                    incluindo:
                     <ul className="mt-2 list-inside list-disc space-y-1">
                       <li>Seu perfil e informações pessoais;</li>
                       <li>Todos os animais que você adicionou para adoção;</li>
-                      <li>Todas as solicitações de adoção (enviados e recebidos);</li>
+                      <li>
+                        Todas as solicitações de adoção (enviados e recebidos);
+                      </li>
                       <li>Todas as mensagens e conversas;</li>
                       <li>Todas as notificações e preferências.</li>
                     </ul>
