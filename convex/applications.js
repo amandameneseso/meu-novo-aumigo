@@ -2,21 +2,14 @@ import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { getCurrentUserOrNull, requireOwner, requireUser } from "./lib/auth";
 import { notifyUser } from "./lib/notifications";
+import { applicationData } from "./lib/validators";
 
 // Envia uma solicitação de adoção. O solicitante é quem está logado e o
 // dono vem do próprio pet, então nada disso é confiado ao cliente.
 export const createApplication = mutation({
   args: {
     petId: v.id("pets"),
-    applicationData: v.object({
-      experience: v.string(),
-      livingSpace: v.string(),
-      // workSchedule: v.string(),
-      otherPets: v.string(),
-      reason: v.string(),
-      references: v.optional(v.string()),
-      additionalInfo: v.optional(v.string()),
-    }),
+    applicationData,
   },
   handler: async (ctx, args) => {
     const user = await requireUser(ctx);

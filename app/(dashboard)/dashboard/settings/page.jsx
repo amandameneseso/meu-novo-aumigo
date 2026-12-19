@@ -125,9 +125,16 @@ export default function SettingsPage() {
 
     setIsLoading(true);
     try {
+      // "" (nada escolhido) e "none" (sem preferência) não são enviados:
+      // o backend só aceita os valores da lista
+      const cleanPreferences = Object.fromEntries(
+        Object.entries(preferences).filter(
+          ([, value]) => value !== "" && value !== "none",
+        ),
+      );
       await updateUser({
         ...profileData,
-        preferences,
+        preferences: cleanPreferences,
       });
       toast.success("Configurações salvas");
     } catch (error) {

@@ -1,19 +1,8 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
-import {
-  getCurrentUserOrNull,
-  requireIdentity,
-  requireUser,
-} from "./lib/auth";
+import { getCurrentUserOrNull, requireIdentity, requireUser } from "./lib/auth";
 
-const preferencesValidator = v.object({
-  petType: v.optional(v.array(v.string())),
-  size: v.optional(v.array(v.string())),
-  age: v.optional(v.array(v.string())),
-  activityLevel: v.optional(v.string()),
-  livingSpace: v.optional(v.string()),
-  experience: v.optional(v.string()),
-});
+import { preferences as preferencesValidator } from "./lib/validators";
 
 // Cria (ou retorna) o registro do usuário logado. O clerkId vem do token,
 // nunca do cliente, então ninguém consegue criar um perfil em nome de outro.

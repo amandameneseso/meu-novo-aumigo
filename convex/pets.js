@@ -2,6 +2,7 @@ import { internalMutation, mutation, query } from "./_generated/server";
 import { paginationOptsValidator } from "convex/server";
 import { ConvexError, v } from "convex/values";
 import { getCurrentUserOrNull, requireOwner, requireUser } from "./lib/auth";
+import { activityLevel, petGender, petSize, petType } from "./lib/validators";
 
 // Texto usado pelo search index "search_text" (o índice busca em um campo só).
 function buildSearchText(pet) {
@@ -33,14 +34,14 @@ function assertValidImages(images) {
 export const createPet = mutation({
   args: {
     name: v.string(),
-    type: v.string(),
+    type: petType,
     breed: v.string(),
     age: v.number(),
-    size: v.string(),
-    gender: v.string(),
+    size: petSize,
+    gender: petGender,
     description: v.string(),
     images: v.array(v.string()),
-    activityLevel: v.string(),
+    activityLevel,
     goodWithKids: v.boolean(),
     goodWithPets: v.boolean(),
     isHouseTrained: v.boolean(),
@@ -248,15 +249,15 @@ export const updatePet = mutation({
   args: {
     id: v.id("pets"),
     name: v.optional(v.string()),
-    type: v.optional(v.string()),
+    type: v.optional(petType),
     breed: v.optional(v.string()),
     age: v.optional(v.number()),
-    size: v.optional(v.string()),
-    gender: v.optional(v.string()),
+    size: v.optional(petSize),
+    gender: v.optional(petGender),
     description: v.optional(v.string()),
     images: v.optional(v.array(v.string())),
     isAvailable: v.optional(v.boolean()),
-    activityLevel: v.optional(v.string()),
+    activityLevel: v.optional(activityLevel),
     goodWithKids: v.optional(v.boolean()),
     goodWithPets: v.optional(v.boolean()),
     isHouseTrained: v.optional(v.boolean()),

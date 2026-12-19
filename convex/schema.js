@@ -1,5 +1,15 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
+import {
+  activityLevel,
+  applicationData,
+  applicationStatus,
+  notificationType,
+  petGender,
+  petSize,
+  petType,
+  preferences,
+} from "./lib/validators";
 
 export default defineSchema({
   users: defineTable({
@@ -10,16 +20,7 @@ export default defineSchema({
     bio: v.optional(v.string()),
     location: v.optional(v.string()),
     phone: v.optional(v.string()),
-    preferences: v.optional(
-      v.object({
-        petType: v.optional(v.array(v.string())),
-        size: v.optional(v.array(v.string())),
-        age: v.optional(v.array(v.string())),
-        activityLevel: v.optional(v.string()),
-        livingSpace: v.optional(v.string()),
-        experience: v.optional(v.string()),
-      }),
-    ),
+    preferences: v.optional(preferences),
     createdAt: v.number(),
     updatedAt: v.number(),
   }).index("by_clerkId", ["clerkId"]),
@@ -27,15 +28,15 @@ export default defineSchema({
   pets: defineTable({
     ownerId: v.id("users"),
     name: v.string(),
-    type: v.string(),
+    type: petType,
     breed: v.string(),
     age: v.number(),
-    size: v.string(),
-    gender: v.string(),
+    size: petSize,
+    gender: petGender,
     description: v.string(),
     images: v.array(v.string()),
     isAvailable: v.boolean(),
-    activityLevel: v.string(),
+    activityLevel,
     goodWithKids: v.boolean(),
     goodWithPets: v.boolean(),
     isHouseTrained: v.boolean(),
@@ -61,16 +62,8 @@ export default defineSchema({
     petId: v.id("pets"),
     applicantId: v.id("users"),
     ownerId: v.id("users"),
-    status: v.string(),
-    applicationData: v.object({
-      experience: v.string(),
-      livingSpace: v.string(),
-      // workSchedule: v.string(),
-      otherPets: v.string(),
-      reason: v.string(),
-      references: v.optional(v.string()),
-      additionalInfo: v.optional(v.string()),
-    }),
+    status: applicationStatus,
+    applicationData,
     createdAt: v.number(),
     updatedAt: v.number(),
   })
@@ -93,7 +86,7 @@ export default defineSchema({
 
   notifications: defineTable({
     userId: v.id("users"),
-    type: v.string(),
+    type: notificationType,
     title: v.string(),
     message: v.string(),
     isRead: v.boolean(),
