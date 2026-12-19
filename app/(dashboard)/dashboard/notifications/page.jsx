@@ -11,7 +11,15 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Bell, PawPrint, MessageCircle, Check, Eye } from "lucide-react";
+import {
+  Bell,
+  PawPrint,
+  MessageCircle,
+  Check,
+  CheckCheck,
+  Eye,
+  Trash2,
+} from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
 import LoadingSpinner from "@/components/loading-spinner";
@@ -24,6 +32,34 @@ export default function NotificationsPage() {
     currentUser ? {} : "skip",
   );
   const markAsRead = useMutation(api.notifications.markAsRead);
+  const markAllAsRead = useMutation(api.notifications.markAllAsRead);
+  const deleteNotification = useMutation(api.notifications.deleteNotification);
+
+  const hasUnread = notifications?.some((n) => !n.isRead);
+
+  const handleMarkAllAsRead = async () => {
+    try {
+      const count = await markAllAsRead();
+      toast.success(
+        count === 1
+          ? "1 notificação marcada como lida"
+          : `${count} notificações marcadas como lidas`,
+      );
+    } catch (error) {
+      console.error("Erro ao marcar todas como lidas", error);
+      toast.error("Falha ao marcar as notificações como lidas. Tente novamente.");
+    }
+  };
+
+  const handleDelete = async (notificationId) => {
+    try {
+      await deleteNotification({ id: notificationId });
+      toast.success("Notificação excluída");
+    } catch (error) {
+      console.error("Erro ao excluir notificação", error);
+      toast.error("Falha ao excluir a notificação. Tente novamente.");
+    }
+  };
 
   const handleMarkAsRead = async (notificationId) => {
     try {
@@ -75,9 +111,19 @@ export default function NotificationsPage() {
 
   return (
     <div className="mx-auto max-w-4xl p-6">
-      <div className="mb-8">
-        <h1 className="mb-2 text-3xl font-bold text-gray-900">Notificações</h1>
-        <p>Mantenha-se atualizado(a) sobre seus pedidos de adoção.</p>
+      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="mb-2 text-3xl font-bold text-gray-900">
+            Notificações
+          </h1>
+          <p>Mantenha-se atualizado(a) sobre seus pedidos de adoção.</p>
+        </div>
+        {hasUnread && (
+          <Button variant="outline" size="sm" onClick={handleMarkAllAsRead}>
+            <CheckCheck className="mr-2 size-4" />
+            Marcar todas como lidas
+          </Button>
+        )}
       </div>
 
       <div className="space-y-4">
@@ -133,6 +179,15 @@ export default function NotificationsPage() {
                           </Button>
                         )}
                         {getNotificationAction(notification)}
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => handleDelete(notification._id)}
+                          title="Excluir notificação"
+                          aria-label="Excluir notificação"
+                        >
+                          <Trash2 className="size-4 text-gray-500" />
+                        </Button>
                       </div>
                     </div>
                   </div>

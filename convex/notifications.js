@@ -1,6 +1,6 @@
 import { mutation, query } from "./_generated/server";
 import { v } from "convex/values";
-import { getCurrentUserOrNull, requireOwner } from "./lib/auth";
+import { getCurrentUserOrNull, requireOwner, requireUser } from "./lib/auth";
 
 // Não existe mais uma mutation pública para criar notificações: elas são
 // criadas pelo servidor (ver lib/notifications.js), dentro de
@@ -27,6 +27,36 @@ export const markAsRead = mutation({
   handler: async (ctx, args) => {
     await requireOwner(ctx, await ctx.db.get(args.id), "userId");
     return await ctx.db.patch(args.id, { isRead: true });
+  },
+});
+
+// Marca todas as notificações não lidas do usuário logado como lidas.
+// Retorna quantas foram marcadas. Busca a lista antes de alterar, porque o
+// patch muda o próprio campo do índice (isRead). Limite de 1000 por chamada
+// para não estourar os limites da transação.
+export const markAllAsRead = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const user = await requireUser(ctx);
+    const unread = await ctx.db
+      .query("notifications")
+      .withIndex("by_read_status", (q) =>
+        q.eq("userId", user._id).eq("isRead", false),
+      )
+      .take(1000);
+    for (const notification of unread) {
+      await ctx.db.patch(notification._id, { isRead: true });
+    }
+    return unread.length;
+  },
+});
+
+// Só o destinatário pode excluir a notificação.
+export const deleteNotification = mutation({
+  args: { id: v.id("notifications") },
+  handler: async (ctx, args) => {
+    await requireOwner(ctx, await ctx.db.get(args.id), "userId");
+    await ctx.db.delete(args.id);
   },
 });
 
