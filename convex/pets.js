@@ -1,6 +1,26 @@
 import { mutation, query } from "./_generated/server";
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { getCurrentUserOrNull, requireOwner, requireUser } from "./lib/auth";
+
+// Fotos de pets só podem vir do UploadThing (mesma lista do next.config.mjs).
+function isAllowedImageUrl(value) {
+  let url;
+  try {
+    url = new URL(value);
+  } catch {
+    return false;
+  }
+  return (
+    url.protocol === "https:" &&
+    (url.hostname.endsWith(".ufs.sh") || url.hostname === "utfs.io")
+  );
+}
+
+function assertValidImages(images) {
+  if (images && !images.every(isAllowedImageUrl)) {
+    throw new ConvexError("Imagem inválida: envie as fotos pelo formulário");
+  }
+}
 
 export const createPet = mutation({
   args: {
@@ -24,6 +44,7 @@ export const createPet = mutation({
   handler: async (ctx, args) => {
     // o dono é sempre quem está logado, nunca um id enviado pelo cliente
     const user = await requireUser(ctx);
+    assertValidImages(args.images);
     return await ctx.db.insert("pets", {
       ...args,
       ownerId: user._id,
@@ -249,6 +270,7 @@ export const updatePet = mutation({
     const { id, ...updateData } = args;
     // só o dono pode editar o pet
     await requireOwner(ctx, await ctx.db.get(id));
+    assertValidImages(updateData.images);
     return await ctx.db.patch(id, {
       ...updateData,
       updatedAt: Date.now(),

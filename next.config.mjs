@@ -2,10 +2,11 @@
 const nextConfig = {
   images: {
     remotePatterns: [
-      {
-        hostname: "*",
-        protocol: "https",
-      },
+      // fotos dos pets enviadas pelo UploadThing
+      { protocol: "https", hostname: "*.ufs.sh" },
+      { protocol: "https", hostname: "utfs.io" },
+      // fotos fixas da landing page
+      { protocol: "https", hostname: "images.unsplash.com" },
     ],
   },
 };
