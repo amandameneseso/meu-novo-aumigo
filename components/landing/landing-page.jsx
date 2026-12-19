@@ -13,8 +13,6 @@ import {
   ShieldCheck,
   Star,
   ArrowRight,
-  MapPin,
-  Phone,
   Mail,
   Facebook,
   Instagram,
@@ -438,14 +436,6 @@ export default function LandingPage() {
             <div>
               <h4 className="text-white font-bold mb-4 uppercase text-xs tracking-wider">Contato</h4>
               <ul className="space-y-2 text-sm">
-                <li className="flex items-start gap-2">
-                  <MapPin className="w-4 h-4 mt-1 shrink-0" />
-                  <span>Rua dos Animais, 123<br />São Paulo, SP 01234-567</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <Phone className="w-4 h-4 shrink-0" />
-                  <span>(11) 1234-5678</span>
-                </li>
                 <li className="flex items-center gap-2">
                   <Mail className="w-4 h-4 shrink-0" />
                   <span>contato@carameloscarentes.org</span>
@@ -455,7 +445,7 @@ export default function LandingPage() {
           </div>
           
           <div className="border-t border-neutral-800 pt-8 flex flex-col md:flex-row justify-between items-center text-xs">
-            <p>&copy; 2024 Caramelos Carentes. Todos os direitos reservados.</p>
+            <p>&copy; {new Date().getFullYear()} Caramelos Carentes. Todos os direitos reservados.</p>
             <div className="flex space-x-6 mt-4 md:mt-0">
               <a href="#" className="hover:text-white transition-colors">Política de Privacidade</a>
               <a href="#" className="hover:text-white transition-colors">Termos de Uso</a>
