@@ -60,20 +60,24 @@ export const deleteNotification = mutation({
   },
 });
 
-// Quantidade de notificações não lidas do usuário logado.
+// Teto da contagem: acima disso o sininho mostra "99+", então não é preciso
+// ler todas as notificações não lidas.
+const UNREAD_COUNT_LIMIT = 100;
+
+// Quantidade de notificações não lidas do usuário logado, até UNREAD_COUNT_LIMIT.
 export const getUnreadCount = query({
   args: {},
   handler: async (ctx) => {
     const user = await getCurrentUserOrNull(ctx);
     if (!user) return 0;
 
-    const notifications = await ctx.db
+    const unread = await ctx.db
       .query("notifications")
       .withIndex("by_read_status", (q) =>
         q.eq("userId", user._id).eq("isRead", false),
       )
-      .collect();
+      .take(UNREAD_COUNT_LIMIT);
 
-    return notifications.length;
+    return unread.length;
   },
 });

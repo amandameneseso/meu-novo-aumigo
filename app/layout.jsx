@@ -40,10 +40,9 @@ export default function RootLayout({ children }) {
             <NextSSRPlugin routerConfig={extractRouterConfig(ourFileRouter)} />
             {children}
           </ConvexClientProvider>
+          <Toaster richColors />
         </body>
       </html>
-
-      <Toaster richColors />
     </ClerkProvider>
   );
 }

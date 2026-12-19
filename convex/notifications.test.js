@@ -37,6 +37,24 @@ describe("notificações", () => {
     expect(await ana.as.query(api.notifications.getUnreadCount, {})).toBe(2);
   });
 
+  test("contagem de não lidas tem teto de 100", async () => {
+    const t = setupTest();
+    const ana = await createUser(t, "ana");
+    await t.run(async (ctx) => {
+      for (let i = 0; i < 105; i++) {
+        await ctx.db.insert("notifications", {
+          userId: ana.id,
+          type: "application_update",
+          title: "t",
+          message: "m",
+          isRead: false,
+          createdAt: i,
+        });
+      }
+    });
+    expect(await ana.as.query(api.notifications.getUnreadCount, {})).toBe(100);
+  });
+
   test("marcar como lida: só a destinatária", async () => {
     const { ana, bia } = await seed(1);
     const [notif] = await ana.as.query(

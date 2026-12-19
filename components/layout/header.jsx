@@ -48,9 +48,9 @@ export default function Header({ onMenuClick }) {
               {unreadCount > 0 && (
                 <Badge
                   variant="destructive"
-                  className="absolute -top-2 -right-2 flex size-5 items-center justify-center p-0 text-xs"
+                  className="absolute -top-2 -right-2 flex h-5 min-w-5 items-center justify-center px-1 text-xs"
                 >
-                  {unreadCount}
+                  {unreadCount > 99 ? "99+" : unreadCount}
                 </Badge>
               )}
             </Button>
