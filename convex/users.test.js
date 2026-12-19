@@ -105,6 +105,7 @@ describe("deleteUser", () => {
     expect(left.users.map((u) => u._id)).toEqual([bia.id]);
     expect(left.pets.map((p) => p._id)).toEqual([biaPet]);
     expect(left.apps).toHaveLength(0);
-    expect(left.notifs.every((n) => n.userId === bia.id)).toBe(true);
+    // a notificação da bia era sobre a solicitação da ana, que foi apagada
+    expect(left.notifs).toHaveLength(0);
   });
 });

@@ -3,6 +3,7 @@ import { paginationOptsValidator } from "convex/server";
 import { ConvexError, v } from "convex/values";
 import { getCurrentUserOrNull, requireOwner, requireUser } from "./lib/auth";
 import { activityLevel, petGender, petSize, petType } from "./lib/validators";
+import { deleteNotificationsAbout } from "./lib/notifications";
 
 // Texto usado pelo search index "search_text" (o índice busca em um campo só).
 function buildSearchText(pet) {
@@ -308,6 +309,17 @@ export const deletePet = mutation({
   handler: async (ctx, args) => {
     // só o dono pode excluir o pet
     await requireOwner(ctx, await ctx.db.get(args.id));
+
+    // As solicitações ficam como histórico (a página mostra "pet removido"),
+    // mas as notificações sobre elas são apagadas para não levar a links quebrados.
+    const applications = await ctx.db
+      .query("adoptionApplications")
+      .withIndex("by_pet", (q) => q.eq("petId", args.id))
+      .collect();
+    for (const application of applications) {
+      await deleteNotificationsAbout(ctx, application._id);
+    }
+
     return await ctx.db.delete(args.id);
   },
 });

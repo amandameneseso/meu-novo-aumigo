@@ -94,5 +94,6 @@ export default defineSchema({
     createdAt: v.number(),
   })
     .index("by_user", ["userId"])
-    .index("by_read_status", ["userId", "isRead"]),
+    .index("by_read_status", ["userId", "isRead"])
+    .index("by_related", ["relatedId"]),
 });

@@ -74,8 +74,44 @@ export default function ApplicationDetailsPage() {
     }
   };
 
-  if (!application || !pet || !applicant || !currentUser) {
+  // undefined = ainda carregando; null = não existe (ou não é sua)
+  if (
+    currentUser === undefined ||
+    application === undefined ||
+    (application && (pet === undefined || applicant === undefined))
+  ) {
     return <LoadingSpinner />;
+  }
+
+  if (!currentUser || !application || !pet || !applicant) {
+    const message = !application
+      ? "Esta solicitação não existe mais ou você não tem acesso a ela."
+      : !pet
+        ? "O pet desta solicitação foi removido do site."
+        : "O usuário desta solicitação não existe mais.";
+    return (
+      <div className="mx-auto max-w-xl p-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>Solicitação indisponível</CardTitle>
+            <CardDescription>{message}</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-wrap gap-2">
+            <Button variant="outline" asChild>
+              <Link href="/dashboard/notifications">
+                <ArrowLeft className="mr-2 size-4" />
+                Voltar às notificações
+              </Link>
+            </Button>
+            <Button asChild>
+              <Link href="/dashboard/applications">
+                Ver minhas solicitações
+              </Link>
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
   }
 
   const isOwner = application.ownerId === currentUser._id;
@@ -177,7 +213,9 @@ export default function ApplicationDetailsPage() {
               <Separator />
 
               <div>
-                <h4 className="mb-2 font-medium text-gray-900">Espaço habitacional</h4>
+                <h4 className="mb-2 font-medium text-gray-900">
+                  Espaço habitacional
+                </h4>
                 <p className="text-gray-700">
                   {livingSpaceLabels[application.applicationData.livingSpace]}
                 </p>
@@ -186,7 +224,9 @@ export default function ApplicationDetailsPage() {
               <Separator />
 
               <div>
-                <h4 className="mb-2 font-medium text-gray-900">Outros bichinhos na casa</h4>
+                <h4 className="mb-2 font-medium text-gray-900">
+                  Outros bichinhos na casa
+                </h4>
                 <p className="text-gray-700">
                   {otherPetsLabels[application.applicationData.otherPets]}
                 </p>

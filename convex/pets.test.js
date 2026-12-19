@@ -1,6 +1,11 @@
 import { describe, expect, test } from "vitest";
 import { api } from "./_generated/api";
-import { createUser, setupTest, validPet } from "./test.setup";
+import {
+  createUser,
+  setupTest,
+  validApplication,
+  validPet,
+} from "./test.setup";
 
 const emptyFilters = {
   type: "",
@@ -130,6 +135,37 @@ describe("updatePet / deletePet", () => {
     await ana.as.mutation(api.pets.deletePet, { id: petId });
 
     expect(await t.run((ctx) => ctx.db.get(petId))).toBeNull();
+  });
+
+  test("excluir o pet mantém as solicitações e apaga as notificações delas", async () => {
+    const t = setupTest();
+    const ana = await createUser(t, "ana");
+    const bia = await createUser(t, "bia");
+    const petId = await ana.as.mutation(api.pets.createPet, validPet());
+    const outroPet = await ana.as.mutation(api.pets.createPet, validPet());
+    const appId = await bia.as.mutation(api.applications.createApplication, {
+      petId,
+      applicationData: validApplication,
+    });
+    await bia.as.mutation(api.applications.createApplication, {
+      petId: outroPet,
+      applicationData: validApplication,
+    });
+
+    await ana.as.mutation(api.pets.deletePet, { id: petId });
+
+    const [application, notifications] = await t.run(async (ctx) => [
+      await ctx.db.get(appId),
+      await ctx.db.query("notifications").collect(),
+    ]);
+    // a solicitação continua como histórico, para a bia e para a ana
+    expect(application).not.toBeNull();
+    expect(
+      await bia.as.query(api.applications.getApplicationById, { id: appId }),
+    ).not.toBeNull();
+    // só sobra a notificação do outro pet
+    expect(notifications).toHaveLength(1);
+    expect(notifications[0].relatedId).not.toBe(appId);
   });
 });
 

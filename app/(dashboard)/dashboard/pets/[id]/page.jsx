@@ -57,8 +57,29 @@ export default function Pet() {
       : "skip",
   );
 
-  if (!pet || !currentUser) {
+  // undefined = ainda carregando; null = o pet não existe mais
+  if (pet === undefined || currentUser === undefined) {
     return <LoadingSpinner />;
+  }
+
+  if (!pet || !currentUser) {
+    return (
+      <div className="mx-auto max-w-xl p-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>Pet indisponível</CardTitle>
+            <CardDescription>
+              Este pet foi removido do site pelo doador.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button asChild>
+              <Link href="/dashboard/discover">Ver outros pets</Link>
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
   }
 
   const isOwner = pet.ownerId === currentUser._id;
@@ -81,7 +102,7 @@ export default function Pet() {
 
     if (!status && !pet.isAvailable) {
       return (
-        <Button className="w-full bg-primary-500 text-white" disabled>
+        <Button className="bg-primary-500 w-full text-white" disabled>
           Indisponível para adoção
         </Button>
       );
@@ -158,8 +179,8 @@ export default function Pet() {
                   <Badge
                     className={
                       pet.isAvailable
-                        ? "border-white/60 bg-secondary-500 text-white"
-                        : "border-white/60 bg-primary-500 text-white"
+                        ? "bg-secondary-500 border-white/60 text-white"
+                        : "bg-primary-500 border-white/60 text-white"
                     }
                   >
                     {pet.isAvailable ? "Disponível" : "Indisponível"}
@@ -437,7 +458,10 @@ export default function Pet() {
                 <div>
                   <h3 className="mb-3 font-semibold">Taxa de adoção</h3>
                   <p className="text-2xl font-bold text-orange-500">
-                    {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(pet.adoptionFee)}
+                    {new Intl.NumberFormat("pt-BR", {
+                      style: "currency",
+                      currency: "BRL",
+                    }).format(pet.adoptionFee)}
                   </p>
                 </div>
               </>

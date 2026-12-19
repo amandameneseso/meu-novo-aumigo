@@ -3,6 +3,7 @@ import { mutation, query } from "./_generated/server";
 import { getCurrentUserOrNull, requireIdentity, requireUser } from "./lib/auth";
 
 import { preferences as preferencesValidator } from "./lib/validators";
+import { deleteNotificationsAbout } from "./lib/notifications";
 
 // Cria (ou retorna) o registro do usuário logado. O clerkId vem do token,
 // nunca do cliente, então ninguém consegue criar um perfil em nome de outro.
@@ -139,6 +140,7 @@ export const deleteUser = mutation({
       .collect();
 
     for (const application of userApplications) {
+      await deleteNotificationsAbout(ctx, application._id);
       await ctx.db.delete(application._id);
     }
 
@@ -149,6 +151,7 @@ export const deleteUser = mutation({
       .collect();
 
     for (const application of ownerApplications) {
+      await deleteNotificationsAbout(ctx, application._id);
       await ctx.db.delete(application._id);
     }
 
