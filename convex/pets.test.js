@@ -42,6 +42,7 @@ describe("createPet", () => {
 
     for (const invalid of [
       { type: "dragão" },
+      { type: "aves" },
       { size: "Gigante" },
       { gender: "male" },
       { activityLevel: "" },
@@ -251,7 +252,7 @@ describe("getRecommendedPets", () => {
     const bia = await createUser(t, "bia");
     await ana.as.mutation(api.pets.createPet, validPet({ name: "Thor" }));
     await bia.as.mutation(api.users.updateUser, {
-      preferences: { petType: ["coelho"] },
+      preferences: { petType: ["gato"] },
     });
 
     const recommended = await bia.as.query(api.pets.getRecommendedPets, {});

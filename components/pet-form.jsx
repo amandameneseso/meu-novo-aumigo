@@ -189,8 +189,6 @@ export default function PetForm({
                 <SelectContent>
                   <SelectItem value="cachorro">Cachorro</SelectItem>
                   <SelectItem value="gato">Gato</SelectItem>
-                  <SelectItem value="aves">Aves</SelectItem>
-                  <SelectItem value="coelho">Coelho</SelectItem>
                   <SelectItem value="outros">Outros</SelectItem>
                 </SelectContent>
               </Select>

@@ -9,8 +9,6 @@ const PET_FIXES = {
   type: {
     Cachorro: "cachorro",
     Gato: "gato",
-    Aves: "aves",
-    Coelho: "coelho",
     Outros: "outros",
   },
   size: { small: "Pequeno", medium: "Médio", large: "Grande" },

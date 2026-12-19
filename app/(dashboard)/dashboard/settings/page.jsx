@@ -280,8 +280,8 @@ export default function SettingsPage() {
               <Label className="text-base font-medium">Tipo</Label>
               <p className="mb-3 text-sm">Selecione uma ou mais opções</p>
 
-              <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-                {["cachorro", "gato", "aves", "coelho", "outros"].map(
+              <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+                {["cachorro", "gato", "outros"].map(
                   (type) => (
                     <div key={type} className="flex items-center space-x-2">
                       <Checkbox

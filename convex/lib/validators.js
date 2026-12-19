@@ -7,7 +7,7 @@ import { v } from "convex/values";
 const oneOf = (...values) =>
   v.union(...values.map((value) => v.literal(value)));
 
-export const petTypes = ["cachorro", "gato", "aves", "coelho", "outros"];
+export const petTypes = ["cachorro", "gato", "outros"];
 export const petType = oneOf(...petTypes);
 
 export const petSize = oneOf("Pequeno", "Médio", "Grande");
