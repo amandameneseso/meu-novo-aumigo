@@ -19,6 +19,7 @@ import {
   CheckCheck,
   Eye,
   Trash2,
+  X,
 } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -76,8 +77,10 @@ export default function NotificationsPage() {
     switch (type) {
       case "adoption_request":
         return <PawPrint className="size-5 text-orange-500" />;
-      case "application_update":
+      case "application_accepted":
         return <Check className="size-5 text-green-500" />;
+      case "application_rejected":
+        return <X className="size-5 text-red-500" />;
       case "message": // legado: notificações antigas do chat removido
         return <MessageCircle className="size-5 text-blue-500" />;
       default:
@@ -97,8 +100,9 @@ export default function NotificationsPage() {
   const getNotificationAction = (notification) => {
     switch (notification.type) {
       case "adoption_request":
-      case "application_update":
-        // relatedId é o id da solicitação nos dois tipos
+      case "application_accepted":
+      case "application_rejected":
+        // relatedId é o id da solicitação nesses tipos
         return (
           <Link
             href={`/dashboard/applications/${notification.relatedId}`}

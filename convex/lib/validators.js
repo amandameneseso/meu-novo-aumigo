@@ -23,7 +23,8 @@ export const applicationStatus = oneOf("pendente", "aceita", "rejeitada");
 // "message" é legado (chat removido), mantido para notificações antigas
 export const notificationType = oneOf(
   "adoption_request",
-  "application_update",
+  "application_accepted",
+  "application_rejected",
   "message",
 );
 

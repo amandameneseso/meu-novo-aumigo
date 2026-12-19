@@ -96,12 +96,15 @@ describe("updateApplicationStatus", () => {
     expect(pet.isAvailable).toBe(false);
     expect(b.status).toBe("aceita");
     expect(c.status).toBe("rejeitada");
-    expect((await notificationsOf(t, bia.id))[0].title).toBe(
-      "Solicitação aceita",
-    );
-    expect((await notificationsOf(t, carla.id))[0].title).toBe(
-      "Solicitação rejeitada",
-    );
+    expect((await notificationsOf(t, bia.id))[0]).toMatchObject({
+      title: "Solicitação aceita",
+      type: "application_accepted",
+    });
+    // as outras pendentes recebem o tipo de rejeitada (ícone de "x")
+    expect((await notificationsOf(t, carla.id))[0]).toMatchObject({
+      title: "Solicitação rejeitada",
+      type: "application_rejected",
+    });
   });
 
   test("rejeitar não mexe no pet nem nas outras", async () => {
@@ -120,6 +123,9 @@ describe("updateApplicationStatus", () => {
     ]);
     expect(pet.isAvailable).toBe(true);
     expect(c.status).toBe("pendente");
+    expect((await notificationsOf(t, bia.id))[0].type).toBe(
+      "application_rejected",
+    );
   });
 
   test("só o dono do pet responde", async () => {

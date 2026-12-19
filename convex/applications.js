@@ -151,7 +151,10 @@ export const updateApplicationStatus = mutation({
 
     await notifyUser(ctx, {
       userId: application.applicantId,
-      type: "application_update",
+      type:
+        args.status === "aceita"
+          ? "application_accepted"
+          : "application_rejected",
       title: `Solicitação ${args.status}`,
       message: `Sua solicitação para ${petName} está ${args.status}`,
       relatedId: application._id,
@@ -168,7 +171,7 @@ export const updateApplicationStatus = mutation({
         await ctx.db.patch(other._id, { status: "rejeitada", updatedAt: now });
         await notifyUser(ctx, {
           userId: other.applicantId,
-          type: "application_update",
+          type: "application_rejected",
           title: "Solicitação rejeitada",
           message: `${petName} já foi adotado por outra pessoa. Sua solicitação foi encerrada.`,
           relatedId: other._id,
