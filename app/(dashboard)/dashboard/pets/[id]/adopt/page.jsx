@@ -36,7 +36,6 @@ export default function AdoptPage() {
   const [formData, setFormData] = useState({
     experience: "",
     livingSpace: "",
-    // workSchedule: "",
     otherPets: "",
     reason: "",
     references: "",
@@ -71,7 +70,6 @@ export default function AdoptPage() {
     const requiredFields = [
       "experience",
       "livingSpace",
-      // "workSchedule",
       "otherPets",
       "reason",
     ];

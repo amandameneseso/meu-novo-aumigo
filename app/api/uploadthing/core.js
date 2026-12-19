@@ -15,10 +15,6 @@ export const ourFileRouter = {
       return { userId };
     })
     .onUploadComplete(async ({ metadata, file }) => {
-      console.log("Upload complete");
-      console.log("File URL:", file.ufsUrl);
-      console.log("Uploaded by user:", metadata.userId);
-
       return { uploadedBy: metadata.userId, fileUrl: file.ufsUrl };
     }),
 };

@@ -29,9 +29,7 @@ export default function SignInPage() {
 
         {/* Sign in component */}
         <div className="flex justify-center">
-          {/* <div className="p-6"> */}
-            <SignIn />
-          {/* </div> */}
+          <SignIn />
         </div>
 
         {/* Features */}

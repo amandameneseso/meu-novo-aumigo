@@ -29,9 +29,7 @@ export default function SignUpPage() {
 
         {/* Sign up component */}
         <div className="flex justify-center">
-          {/* <div className="p-6"> */}
-            <SignUp />
-          {/* </div> */}
+          <SignUp />
         </div>
 
         {/* Features */}

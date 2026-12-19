@@ -238,11 +238,6 @@ export default function Pet() {
                         Ver perfil
                       </Button>
                     </Link>
-                    {/* CTA button */}
-                    {/* <Button>
-                          <CardContent className="">{getActionButton()}</CardContent>
-                      </Button> */}
-                    {/* {getActionButton()} */}
                   </div>
                 </CardContent>
               </Card>

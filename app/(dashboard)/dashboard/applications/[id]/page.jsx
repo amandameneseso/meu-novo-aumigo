@@ -185,17 +185,6 @@ export default function ApplicationDetailsPage() {
 
               <Separator />
 
-              {/* <div>
-                <h4 className="mb-2 font-medium text-gray-900">
-                  Work schedule
-                </h4>
-                <p className="text-gray-700">
-                  {application.applicationData.workSchedule}
-                </p>
-              </div>
-
-              <Separator /> */}
-
               <div>
                 <h4 className="mb-2 font-medium text-gray-900">Outros bichinhos na casa</h4>
                 <p className="text-gray-700">

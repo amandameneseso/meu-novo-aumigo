@@ -29,7 +29,6 @@ import {
   AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
-  // AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
@@ -476,18 +475,6 @@ export default function SettingsPage() {
               <AlertDialogContent>
                 <AlertDialogHeader>
                   <AlertDialogTitle>Tem certeza absoluta?</AlertDialogTitle>
-                  {/* <AlertDialogDescription>
-                      This action cannot be undone. This will permanently delete
-                      you account and remove all your data from our servers,
-                      including:
-                      <ul className="mt-2 list-inside list-disc space-y-1">
-                        <li>Your profile and personal information</li>
-                        <li>All pets you have listed for adoption</li>
-                        <li>All adoption applications (sent and received)</li>
-                        <li>All messages and conversations</li>
-                        <li>All notifications and preferences</li>
-                      </ul>
-                    </AlertDialogDescription> */}
                   <div className="text-muted-foreground text-sm">
                     Esta ação é irreversível. Ela excluirá permanentemente sua
                     conta e removerá todos os seus dados de nossos servidores,

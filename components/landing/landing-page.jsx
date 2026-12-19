@@ -151,11 +151,6 @@ export default function LandingPage() {
                 Quero adotar
               </Button>
             </Link>
-            {/* <Link href="/sign-up">
-              <Button className="bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/30 text-white px-8 py-4 rounded-[8px] font-semibold text-lg transition-all hover:shadow-lg w-full sm:w-auto inline-flex items-center justify-center">
-                Quero doar um pet
-              </Button>
-            </Link> */}
             <Link href="/sign-up" className="bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/30 text-white px-8 py-4 rounded-[8px] font-semibold text-lg transition-all hover:shadow-lg w-full sm:w-auto inline-flex items-center justify-center">
               Quero doar um pet
             </Link>
@@ -340,11 +335,6 @@ export default function LandingPage() {
             {testimonials.map((testimonial) => (
               <div key={testimonial.name} className="bg-white p-8 rounded-large shadow-soft border border-neutral-100">
                 <div className="flex items-center gap-4 mb-6">
-                  {/* <img 
-                    src={testimonial.image} 
-                    alt={testimonial.name} 
-                    className="w-14 h-14 rounded-full object-cover"
-                  /> */}
                   <Image 
                     src={testimonial.image} 
                     alt={testimonial.name} 
