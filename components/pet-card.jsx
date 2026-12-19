@@ -75,97 +75,107 @@ export default function PetCard({ pet, currentUserId }) {
 
   return (
     <Card className="overflow-hidden p-0 transition-shadow duration-300 hover:shadow-lg">
-      <div className="relative">
-        <div className="relative aspect-square bg-gray-100">
-          {pet.images && pet.images.length > 0 && !imageError ? (
-            <Image
-              src={pet.images[0]}
-              alt={pet.name}
-              fill
-              className="object-cover"
-              onError={() => setImageError(true)}
-            />
-          ) : (
-            <div className="flex size-full items-center justify-center">
-              <PawPrint className="size-16 text-gray-300" />
-            </div>
-          )}
+      {/* foto e informações levam aos detalhes; o botão fica fora do link */}
+      <Link
+        href={`/dashboard/pets/${pet._id}`}
+        className="block"
+        aria-label={`Ver detalhes de ${pet.name}`}
+      >
+        <div className="relative">
+          <div className="relative aspect-square bg-gray-100">
+            {pet.images && pet.images.length > 0 && !imageError ? (
+              <Image
+                src={pet.images[0]}
+                alt={pet.name}
+                fill
+                className="object-cover"
+                onError={() => setImageError(true)}
+              />
+            ) : (
+              <div className="flex size-full items-center justify-center">
+                <PawPrint className="size-16 text-gray-300" />
+              </div>
+            )}
 
-          <div className="absolute top-3 right-3">
-            <Badge
-              className={
-                pet.isAvailable
-                  ? "border-white/60 bg-secondary-500 text-white"
-                  : "border-white/60 bg-primary-500 text-white"
-              }
-            >
-              {pet.isAvailable ? "Disponível" : "Indisponível"}
-            </Badge>
+            <div className="absolute top-3 right-3">
+              <Badge
+                className={
+                  pet.isAvailable
+                    ? "bg-secondary-500 border-white/60 text-white"
+                    : "bg-primary-500 border-white/60 text-white"
+                }
+              >
+                {pet.isAvailable ? "Disponível" : "Indisponível"}
+              </Badge>
+            </div>
           </div>
         </div>
-      </div>
 
-      <CardContent>
-        <div className="space-y-3">
-          {/* informações */}
-          <div>
-            <h3 className="mt-[-10px] text-lg font-semibold">{pet.name}</h3>
-            <p className="text-sm capitalize">
-              {pet.breed} &middot; {pet.type}
-            </p>
-          </div>
-
-          {/* Stats */}
-          <div className="flex items-center space-x-4 text-sm text-gray-600">
-            <div className="flex items-center space-x-1">
-              <Calendar className="size-4" />
-              <span>
-                {pet.age} {pet.age === 1 ? "ano" : "anos"}
-              </span>
+        <CardContent className="pt-6">
+          <div className="space-y-3">
+            {/* informações */}
+            <div>
+              <h3 className="mt-[-10px] text-lg font-semibold">{pet.name}</h3>
+              <p className="text-sm capitalize">
+                {pet.breed} &middot; {pet.type}
+              </p>
             </div>
 
-            <div className="flex items-center space-x-1">
-              <Weight className="size-4" />
-              <span className="capitalize">{pet.size}</span>
+            {/* Stats */}
+            <div className="flex items-center space-x-4 text-sm text-gray-600">
+              <div className="flex items-center space-x-1">
+                <Calendar className="size-4" />
+                <span>
+                  {pet.age} {pet.age === 1 ? "ano" : "anos"}
+                </span>
+              </div>
+
+              <div className="flex items-center space-x-1">
+                <Weight className="size-4" />
+                <span className="capitalize">{pet.size}</span>
+              </div>
             </div>
-          </div>
 
-          {/* localização */}
-          <div className="flex items-center space-x-1 text-sm text-gray-600">
-            <MapPin className="size-4" />
-            <span className="capitalize">{pet.location}</span>
-          </div>
-
-          {/* informações do dono */}
-          {owner && (
-            <div className="flex items-center space-x-2">
-              <Avatar className="size-6">
-                <AvatarImage src={owner.profileImage} />
-                <AvatarFallback>
-                  <User className="size-3" />
-                </AvatarFallback>
-              </Avatar>
-              <span className="text-sm text-gray-600">{owner.name}</span>
+            {/* localização */}
+            <div className="flex items-center space-x-1 text-sm text-gray-600">
+              <MapPin className="size-4" />
+              <span className="capitalize">{pet.location}</span>
             </div>
-          )}
 
-          {/* descrição */}
-          <p className="line-clamp-3 text-sm">{pet.description}</p>
+            {/* informações do dono */}
+            {owner && (
+              <div className="flex items-center space-x-2">
+                <Avatar className="size-6">
+                  <AvatarImage src={owner.profileImage} />
+                  <AvatarFallback>
+                    <User className="size-3" />
+                  </AvatarFallback>
+                </Avatar>
+                <span className="text-sm text-gray-600">{owner.name}</span>
+              </div>
+            )}
 
-          {/* botões */}
-          <div className="pt-2 pb-4">
-            {buttonProps.disabled ? (
-              <Button className="w-full" variant={buttonProps.variant} disabled>
+            {/* descrição */}
+            <p className="line-clamp-3 text-sm">{pet.description}</p>
+          </div>
+        </CardContent>
+      </Link>
+
+      {/* -mt-3 compensa o gap do Card, mantendo o espaçamento de antes */}
+      <CardContent className="-mt-3">
+        {/* botões */}
+        <div className="pt-2 pb-4">
+          {buttonProps.disabled ? (
+            <Button className="w-full" variant={buttonProps.variant} disabled>
+              {buttonProps.text}
+            </Button>
+          ) : (
+            <Link href={buttonProps.href} className="block">
+              <Button className="w-full" variant={buttonProps.variant}>
                 {buttonProps.text}
               </Button>
-            ) : (
-              <Link href={buttonProps.href} className="block">
-                <Button className="w-full" variant={buttonProps.variant}>
-                  {buttonProps.text}
-                </Button>
-              </Link>
-            )}
-          </div>
+            </Link>
+          )}
         </div>
       </CardContent>
     </Card>
