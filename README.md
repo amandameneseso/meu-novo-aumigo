@@ -73,6 +73,7 @@ Pré-requisitos: Node.js 20+ e contas no Convex, no Clerk e no UploadThing.
 | `npm run build` | build de produção                            |
 | `npm run start` | serve o build de produção                    |
 | `npm run lint`  | ESLint                                       |
+| `npm test`      | testes do backend (convex-test, em memória)  |
 
 ## Variáveis de ambiente
 

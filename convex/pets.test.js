@@ -1,0 +1,221 @@
+import { describe, expect, test } from "vitest";
+import { api } from "./_generated/api";
+import { createUser, setupTest, validPet } from "./test.setup";
+
+const emptyFilters = {
+  type: "",
+  breed: "",
+  size: "",
+  age: "",
+  gender: "",
+  activityLevel: "",
+  goodWithKids: "",
+  goodWithPets: "",
+  isHouseTrained: "",
+  isCastrado: "",
+  location: "",
+};
+
+describe("createPet", () => {
+  test("cria o pet com o usuário logado como dono", async () => {
+    const t = setupTest();
+    const ana = await createUser(t, "ana");
+
+    const petId = await ana.as.mutation(api.pets.createPet, validPet());
+    const pet = await t.run((ctx) => ctx.db.get(petId));
+
+    expect(pet.ownerId).toBe(ana.id);
+    expect(pet.isAvailable).toBe(true);
+    expect(pet.searchText).toContain("Caramelo");
+  });
+
+  test("recusa quem não está logado", async () => {
+    const t = setupTest();
+    await expect(t.mutation(api.pets.createPet, validPet())).rejects.toThrow(
+      "Não autenticado",
+    );
+  });
+
+  test("recusa valores fora da lista (tipo, tamanho, gênero)", async () => {
+    const t = setupTest();
+    const ana = await createUser(t, "ana");
+
+    for (const invalid of [
+      { type: "dragão" },
+      { size: "Gigante" },
+      { gender: "male" },
+      { activityLevel: "" },
+    ]) {
+      await expect(
+        ana.as.mutation(api.pets.createPet, validPet(invalid)),
+      ).rejects.toThrow(/validator/i);
+    }
+  });
+
+  test("recusa fotos que não são do UploadThing", async () => {
+    const t = setupTest();
+    const ana = await createUser(t, "ana");
+
+    for (const url of [
+      "https://qualquer-site.com/foto.jpg",
+      "http://abc.ufs.sh/f/foto.jpg",
+      "não é url",
+    ]) {
+      await expect(
+        ana.as.mutation(api.pets.createPet, validPet({ images: [url] })),
+      ).rejects.toThrow("Imagem inválida");
+    }
+  });
+});
+
+describe("updatePet / deletePet", () => {
+  test("o dono edita e o texto de busca é atualizado", async () => {
+    const t = setupTest();
+    const ana = await createUser(t, "ana");
+    const petId = await ana.as.mutation(api.pets.createPet, validPet());
+
+    await ana.as.mutation(api.pets.updatePet, {
+      id: petId,
+      name: "Paçoca",
+      isAvailable: false,
+    });
+    const pet = await t.run((ctx) => ctx.db.get(petId));
+
+    expect(pet.name).toBe("Paçoca");
+    expect(pet.isAvailable).toBe(false);
+    expect(pet.searchText).toContain("Paçoca");
+  });
+
+  test("outra pessoa não edita nem exclui", async () => {
+    const t = setupTest();
+    const ana = await createUser(t, "ana");
+    const bia = await createUser(t, "bia");
+    const petId = await ana.as.mutation(api.pets.createPet, validPet());
+
+    await expect(
+      bia.as.mutation(api.pets.updatePet, { id: petId, name: "Roubado" }),
+    ).rejects.toThrow("Sem permissão");
+    await expect(
+      bia.as.mutation(api.pets.deletePet, { id: petId }),
+    ).rejects.toThrow("Sem permissão");
+
+    const pet = await t.run((ctx) => ctx.db.get(petId));
+    expect(pet.name).toBe("Caramelo");
+  });
+
+  test("o dono exclui", async () => {
+    const t = setupTest();
+    const ana = await createUser(t, "ana");
+    const petId = await ana.as.mutation(api.pets.createPet, validPet());
+
+    await ana.as.mutation(api.pets.deletePet, { id: petId });
+
+    expect(await t.run((ctx) => ctx.db.get(petId))).toBeNull();
+  });
+});
+
+describe("getFilteredPets", () => {
+  async function seed() {
+    const t = setupTest();
+    const ana = await createUser(t, "ana");
+    await ana.as.mutation(
+      api.pets.createPet,
+      validPet({ name: "Thor", breed: "Labrador", age: 1 }),
+    );
+    await ana.as.mutation(
+      api.pets.createPet,
+      validPet({ name: "Mia", type: "gato", breed: "Siamês", age: 9 }),
+    );
+    const adotado = await ana.as.mutation(
+      api.pets.createPet,
+      validPet({ name: "Bob", breed: "Labrador" }),
+    );
+    await ana.as.mutation(api.pets.updatePet, {
+      id: adotado,
+      isAvailable: false,
+    });
+    return { t, ana };
+  }
+
+  const search = (t, searchTerm, filters = {}, numItems = 10) =>
+    t.query(api.pets.getFilteredPets, {
+      paginationOpts: { numItems, cursor: null },
+      searchTerm,
+      filters: { ...emptyFilters, ...filters },
+    });
+
+  test("sem filtros traz só os disponíveis", async () => {
+    const { t } = await seed();
+    const { page } = await search(t, "");
+    expect(page.map((p) => p.name).sort()).toEqual(["Mia", "Thor"]);
+  });
+
+  test("busca por texto, inclusive prefixo, e ignora indisponíveis", async () => {
+    const { t } = await seed();
+    expect((await search(t, "labrador")).page.map((p) => p.name)).toEqual([
+      "Thor",
+    ]);
+    expect((await search(t, "sia")).page.map((p) => p.name)).toEqual(["Mia"]);
+  });
+
+  test("filtros de tipo e de idade", async () => {
+    const { t } = await seed();
+    expect(
+      (await search(t, "", { type: "gato" })).page.map((p) => p.name),
+    ).toEqual(["Mia"]);
+    expect(
+      (await search(t, "", { age: "filhote" })).page.map((p) => p.name),
+    ).toEqual(["Thor"]);
+    expect(
+      (await search(t, "", { age: "adulto" })).page.map((p) => p.name),
+    ).toEqual(["Mia"]);
+  });
+
+  test("paginação devolve as páginas sem repetir", async () => {
+    const { t } = await seed();
+    const first = await search(t, "", {}, 1);
+    expect(first.page).toHaveLength(1);
+    expect(first.isDone).toBe(false);
+
+    const second = await t.query(api.pets.getFilteredPets, {
+      paginationOpts: { numItems: 1, cursor: first.continueCursor },
+      searchTerm: "",
+      filters: emptyFilters,
+    });
+    expect(second.page).toHaveLength(1);
+    expect(second.page[0]._id).not.toBe(first.page[0]._id);
+  });
+});
+
+describe("getRecommendedPets", () => {
+  test("respeita as preferências e não recomenda os próprios pets", async () => {
+    const t = setupTest();
+    const ana = await createUser(t, "ana");
+    const bia = await createUser(t, "bia");
+    await ana.as.mutation(api.pets.createPet, validPet({ name: "Thor" }));
+    await ana.as.mutation(
+      api.pets.createPet,
+      validPet({ name: "Mia", type: "gato" }),
+    );
+    await bia.as.mutation(api.pets.createPet, validPet({ name: "Da Bia" }));
+    await bia.as.mutation(api.users.updateUser, {
+      preferences: { petType: ["cachorro"] },
+    });
+
+    const recommended = await bia.as.query(api.pets.getRecommendedPets, {});
+    expect(recommended.map((p) => p.name)).toEqual(["Thor"]);
+  });
+
+  test("sem pet compatível, mostra outros disponíveis", async () => {
+    const t = setupTest();
+    const ana = await createUser(t, "ana");
+    const bia = await createUser(t, "bia");
+    await ana.as.mutation(api.pets.createPet, validPet({ name: "Thor" }));
+    await bia.as.mutation(api.users.updateUser, {
+      preferences: { petType: ["coelho"] },
+    });
+
+    const recommended = await bia.as.query(api.pets.getRecommendedPets, {});
+    expect(recommended.map((p) => p.name)).toEqual(["Thor"]);
+  });
+});
