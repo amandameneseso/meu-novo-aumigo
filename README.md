@@ -92,15 +92,18 @@ O arquivo `.env.local` não vai para o Git. Ele precisa ter:
 
 ### No Convex
 
-As funções do Convex não leem o `.env.local`. A variável abaixo precisa ser
-definida no próprio deployment:
+As funções do Convex não leem o `.env.local`. As variáveis abaixo precisam
+ser definidas no próprio deployment:
 
-| Variável                 | Valor                                                                  |
-| ------------------------ | ---------------------------------------------------------------------- |
+| Variável                  | Valor                                                                  |
+| ------------------------- | ---------------------------------------------------------------------- |
 | `CLERK_JWT_ISSUER_DOMAIN` | Frontend API URL do Clerk, ex.: `https://seu-app.clerk.accounts.dev` |
+| `UPLOADTHING_TOKEN`       | O mesmo token do `.env.local`. Usado para apagar do UploadThing as fotos de pets excluídos ou removidas (`convex/files.js`). Sem ele, as fotos ficam guardadas. |
 
 ```bash
 npx convex env set CLERK_JWT_ISSUER_DOMAIN https://seu-app.clerk.accounts.dev
+# lê o token do .env.local sem mostrá-lo na tela
+npx convex env set UPLOADTHING_TOKEN "$(grep '^UPLOADTHING_TOKEN=' .env.local | cut -d= -f2- | tr -d '\r"')"
 ```
 
 No Clerk, ative a integração com o Convex (Clerk Dashboard → Integrations →
@@ -118,8 +121,9 @@ Produção e desenvolvimento usam deployments do Convex separados.
   Não defina `NEXT_PUBLIC_CONVEX_URL` nem `CONVEX_DEPLOYMENT` na Vercel: o
   `convex deploy` define a URL de produção durante o build.
 - No deployment de **produção** do Convex, defina também o
-  `CLERK_JWT_ISSUER_DOMAIN`:
+  `CLERK_JWT_ISSUER_DOMAIN` e o `UPLOADTHING_TOKEN` (o mesmo da Vercel):
 
   ```bash
   npx convex env set CLERK_JWT_ISSUER_DOMAIN https://seu-app.clerk.accounts.dev --prod
+  npx convex env set UPLOADTHING_TOKEN "$(grep '^UPLOADTHING_TOKEN=' .env.local | cut -d= -f2- | tr -d '\r"')" --prod
   ```

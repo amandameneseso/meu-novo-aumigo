@@ -1,6 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { getCurrentUserOrNull, requireIdentity, requireUser } from "./lib/auth";
+import { scheduleFileDeletion } from "./lib/files";
 import {
   assertMaxLength,
   assertNotBlank,
@@ -190,6 +191,11 @@ export const deleteUser = mutation({
     for (const pet of userPets) {
       await ctx.db.delete(pet._id);
     }
+    // fotos dos pets (e a do perfil, se tiver sido enviada pelo UploadThing)
+    await scheduleFileDeletion(ctx, [
+      ...userPets.flatMap((pet) => pet.images),
+      user.profileImage,
+    ]);
 
     // deletar mensagens enviadas
     const sentMessages = await ctx.db

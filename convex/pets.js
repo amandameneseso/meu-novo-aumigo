@@ -6,6 +6,7 @@ import { activityLevel, petGender, petSize, petType } from "./lib/validators";
 import { deleteNotificationsAbout } from "./lib/notifications";
 import { closeOpenApplicationsForPet } from "./lib/adoption";
 import { withCardInfo } from "./lib/petCards";
+import { scheduleFileDeletion } from "./lib/files";
 import { isValidCity } from "./lib/cities";
 import { assertMaxLength, assertNotBlank, LIMITS } from "./lib/limits";
 
@@ -348,11 +349,19 @@ export const updatePet = mutation({
           : "Este pet está em processo de adoção. Use os botões da solicitação para mudar a situação dele.",
       );
     }
-    return await ctx.db.patch(id, {
+    await ctx.db.patch(id, {
       ...updateData,
       searchText: buildSearchText({ ...pet, ...updateData }),
       updatedAt: Date.now(),
     });
+    // fotos removidas no formulário de edição
+    if (updateData.images) {
+      const kept = new Set(updateData.images);
+      await scheduleFileDeletion(
+        ctx,
+        pet.images.filter((image) => !kept.has(image)),
+      );
+    }
   },
 });
 
@@ -396,6 +405,7 @@ export const deletePet = mutation({
     // As que estavam em aberto são encerradas, com um aviso novo ao adotante.
     await closeOpenApplicationsForPet(ctx, pet, "pet_removido");
 
-    return await ctx.db.delete(args.id);
+    await ctx.db.delete(args.id);
+    await scheduleFileDeletion(ctx, pet.images);
   },
 });
