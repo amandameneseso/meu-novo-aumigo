@@ -32,6 +32,8 @@ import LoadingSpinner from "@/components/loading-spinner";
 // Quantas solicitações o perfil mostra antes do "Ver todas".
 const PREVIEW_COUNT = 3;
 
+const petCount = (n) => (n === 1 ? "1 pet" : `${n} pets`);
+
 export default function ProfilePage() {
   const { user } = useUser();
 
@@ -137,7 +139,9 @@ export default function ProfilePage() {
                 Meus pets
               </div>
 
-              <Badge variant="secondary">{activePets?.length || 0} pets</Badge>
+              <Badge variant="secondary">
+                {petCount(activePets?.length ?? 0)}
+              </Badge>
             </CardTitle>
 
             <CardDescription>
@@ -186,7 +190,9 @@ export default function ProfilePage() {
                   <House className="mr-2 size-5" />
                   Pets adotados
                 </div>
-                <Badge variant="secondary">{adoptedPets.length} pets</Badge>
+                <Badge variant="secondary">
+                  {petCount(adoptedPets.length)}
+                </Badge>
               </CardTitle>
               <CardDescription>
                 Pets seus que já encontraram um lar
