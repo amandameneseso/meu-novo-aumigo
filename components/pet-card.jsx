@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Card, CardContent } from "./ui/card";
 import { Button } from "./ui/button";
-import { Badge } from "./ui/badge";
+import PetStatusBadge from "./pet-status-badge";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { PawPrint, MapPin, Calendar, Weight, User } from "lucide-react";
 import { useQuery } from "convex/react";
@@ -24,50 +24,43 @@ export default function PetCard({ pet, currentUserId }) {
     currentUserId && pet._id ? { petId: pet._id } : "skip",
   );
 
+  const petHref = `/dashboard/pets/${pet._id}`;
+  const applicationHref = application
+    ? `/dashboard/applications/${application._id}`
+    : petHref;
+
   const getButtonContent = () => {
-    // Se o usuário for o dono do pet
+    // dono do pet
     if (pet.ownerId === currentUserId) {
-      return {
-        text: "Ver detalhes",
-        variant: "outline",
-        href: `/dashboard/pets/${pet._id}`,
-      };
+      return { text: "Ver detalhes", variant: "outline", href: petHref };
     }
 
-    // Se não for dono -> adotar pet
-    if (!application) {
-      return {
-        text: "Quero adotar",
-        variant: "default",
-        href: `/dashboard/pets/${pet._id}`,
-      };
-    }
-
-    switch (application.status) {
+    switch (application?.status) {
       case "pendente":
         return {
-          text: "Em progresso",
+          text: "Aguardando resposta",
           variant: "secondary",
           disabled: true,
         };
-      case "aceita":
+      case "aprovada":
         return {
-          text: "Aceita",
+          text: "Solicitação aprovada",
           variant: "default",
-          href: `/dashboard/pets/${pet._id}`,
+          href: applicationHref,
+        };
+      case "concluida":
+        return {
+          text: "Adoção concluída",
+          variant: "default",
+          href: applicationHref,
         };
       case "rejeitada":
-        return {
-          text: "Rejeitada",
-          variant: "destructive",
-          disabled: true,
-        };
+        return { text: "Rejeitada", variant: "destructive", disabled: true };
       default:
-        return {
-          text: "Quero adotar",
-          variant: "default",
-          href: `/dashboard/pets/${pet._id}`,
-        };
+        // sem solicitação, ou a última foi cancelada/encerrada
+        return pet.isAvailable
+          ? { text: "Quero adotar", variant: "default", href: petHref }
+          : { text: "Ver detalhes", variant: "outline", href: petHref };
     }
   };
 
@@ -98,15 +91,7 @@ export default function PetCard({ pet, currentUserId }) {
             )}
 
             <div className="absolute top-3 right-3">
-              <Badge
-                className={
-                  pet.isAvailable
-                    ? "bg-secondary-500 border-white/60 text-white"
-                    : "bg-primary-500 border-white/60 text-white"
-                }
-              >
-                {pet.isAvailable ? "Disponível" : "Indisponível"}
-              </Badge>
+              <PetStatusBadge pet={pet} />
             </div>
           </div>
         </div>

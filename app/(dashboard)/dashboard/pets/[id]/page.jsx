@@ -2,7 +2,8 @@
 
 import LoadingSpinner from "@/components/loading-spinner";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
+import ApplicationStatusBadge from "@/components/application-status-badge";
+import PetStatusBadge from "@/components/pet-status-badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -18,7 +19,6 @@ import {
   Activity,
   ArrowLeft,
   Calendar,
-  Check,
   Home,
   MapPin,
   PawPrint,
@@ -26,7 +26,6 @@ import {
   User,
   Users,
   Weight,
-  X,
   ShieldPlus,
 } from "lucide-react";
 import Image from "next/image";
@@ -82,11 +81,6 @@ export default function Pet() {
 
   const isOwner = pet.ownerId === currentUser._id;
 
-  const getApplicationStatus = () => {
-    if (!application) return null;
-    return application.status;
-  };
-
   const getActionButton = () => {
     if (isOwner) {
       return (
@@ -96,50 +90,39 @@ export default function Pet() {
       );
     }
 
-    const status = getApplicationStatus();
+    const applicationLink = (text) => (
+      <Link href={`/dashboard/applications/${application._id}`}>
+        <Button className="w-full">{text}</Button>
+      </Link>
+    );
+    const disabled = (text, variant = "secondary") => (
+      <Button className="w-full" variant={variant} disabled>
+        {text}
+      </Button>
+    );
 
-    if (!status && !pet.isAvailable) {
-      return (
-        <Button className="bg-primary-500 w-full text-white" disabled>
-          Indisponível para adoção
-        </Button>
-      );
-    }
-
-    if (!status) {
-      return (
-        <Link href={`/dashboard/pets/${pet._id}/adopt`}>
-          <Button className="w-full">Começar adoção</Button>
-        </Link>
-      );
-    }
-
-    switch (status) {
+    switch (application?.status) {
       case "pendente":
-        return (
-          <Button className="w-full" variant="secondary" disabled>
-            Solicitação em progresso
-          </Button>
-        );
-      case "aceita":
-        return (
-          <Button className="w-full bg-green-500 text-white" disabled>
-            Adoção aceita!
-          </Button>
-        );
+        return disabled("Aguardando resposta");
+      case "aprovada":
+        return applicationLink("Solicitação aprovada: ver detalhes");
+      case "concluida":
+        return applicationLink("Adoção concluída: ver detalhes");
       case "rejeitada":
-        return (
-          <Button className="w-full" variant="destructive" disabled>
-            Solicitação Rejeitada
-          </Button>
-        );
-      default:
-        return (
-          <Link href={`/dashboard/pets/${pet._id}/adopt`}>
-            <Button className="w-full">Começar adoção</Button>
-          </Link>
-        );
+        return disabled("Solicitação rejeitada", "destructive");
     }
+
+    // sem solicitação, ou a última foi cancelada/encerrada
+    if (pet.adoptionState === "adotado")
+      return disabled("Este pet já foi adotado");
+    if (pet.adoptionState === "em_processo")
+      return disabled("Em processo de adoção");
+    if (!pet.isAvailable) return disabled("Indisponível para adoção");
+    return (
+      <Link href={`/dashboard/pets/${pet._id}/adopt`}>
+        <Button className="w-full">Começar adoção</Button>
+      </Link>
+    );
   };
 
   return (
@@ -174,15 +157,7 @@ export default function Pet() {
                 )}
 
                 <div className="absolute top-4 right-4">
-                  <Badge
-                    className={
-                      pet.isAvailable
-                        ? "bg-secondary-500 border-white/60 text-white"
-                        : "bg-primary-500 border-white/60 text-white"
-                    }
-                  >
-                    {pet.isAvailable ? "Disponível" : "Indisponível"}
-                  </Badge>
+                  <PetStatusBadge pet={pet} />
                 </div>
               </div>
 
@@ -256,36 +231,17 @@ export default function Pet() {
                   <CardTitle>Status da solicitação</CardTitle>
                 </CardHeader>
 
-                <CardContent>
-                  <div className="flex items-center space-x-2">
-                    {application.status === "pendente" && (
-                      <>
-                        <div className="size-3 animate-pulse rounded-full bg-yellow-500"></div>
-                        <span className="text-yellow-700">
-                          Aguardando revisão
-                        </span>
-                      </>
-                    )}
-
-                    {application.status === "aceita" && (
-                      <>
-                        <Check className="size-4 text-green-500" />
-                        <span className="text-green-700">Aceita</span>
-                      </>
-                    )}
-
-                    {application.status === "rejeitada" && (
-                      <>
-                        <X className="size-4 text-red-500" />
-                        <span className="text-red-700">Rejeitada</span>
-                      </>
-                    )}
-                  </div>
-
-                  <p className="mt-2 text-sm text-gray-600">
+                <CardContent className="space-y-3">
+                  <ApplicationStatusBadge status={application.status} />
+                  <p className="text-sm text-gray-600">
                     Enviada em{" "}
                     {new Date(application.createdAt).toLocaleDateString()}
                   </p>
+                  <Button variant="outline" asChild>
+                    <Link href={`/dashboard/applications/${application._id}`}>
+                      Ver solicitação
+                    </Link>
+                  </Button>
                 </CardContent>
               </Card>
             )}
