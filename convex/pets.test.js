@@ -341,3 +341,32 @@ describe("getPetsForSitemap", () => {
     expect(Object.keys(result[0]).sort()).toEqual(["id", "updatedAt"]);
   });
 });
+
+describe("getLatestPets", () => {
+  test("os disponíveis mais recentes, no limite pedido, sem login", async () => {
+    const t = setupTest();
+    const ana = await createUser(t, "ana");
+    const ids = [];
+    for (const name of ["Primeiro", "Segundo", "Terceiro"]) {
+      ids.push(await ana.as.mutation(api.pets.createPet, validPet({ name })));
+    }
+    await t.run((ctx) => ctx.db.patch(ids[2], { isAvailable: false }));
+
+    const result = await t.query(api.pets.getLatestPets, { limit: 2 });
+
+    expect(result.map((pet) => pet.name)).toEqual(["Segundo", "Primeiro"]);
+  });
+
+  test("limite fora da faixa fica entre 1 e 12", async () => {
+    const t = setupTest();
+    const ana = await createUser(t, "ana");
+    for (let i = 0; i < 13; i++) {
+      await ana.as.mutation(api.pets.createPet, validPet({ name: `Pet ${i}` }));
+    }
+
+    expect(await t.query(api.pets.getLatestPets, { limit: 100 })).toHaveLength(
+      12,
+    );
+    expect(await t.query(api.pets.getLatestPets, { limit: 0 })).toHaveLength(1);
+  });
+});

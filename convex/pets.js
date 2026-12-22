@@ -243,6 +243,20 @@ export const getPetsByOwner = query({
   },
 });
 
+// Pets disponíveis mais recentes, para a página inicial (pública).
+const LATEST_PETS_MAX = 12;
+export const getLatestPets = query({
+  args: { limit: v.optional(v.number()) },
+  handler: async (ctx, { limit = 4 }) => {
+    const count = Math.min(Math.max(Math.floor(limit), 1), LATEST_PETS_MAX);
+    return await ctx.db
+      .query("pets")
+      .withIndex("by_availability", (q) => q.eq("isAvailable", true))
+      .order("desc")
+      .take(count);
+  },
+});
+
 // Pets disponíveis para o sitemap.xml (app/sitemap.js): só o id e a data
 // da última mudança, sem nenhum dado do pet ou do dono.
 const SITEMAP_MAX_PETS = 1000;

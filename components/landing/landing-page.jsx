@@ -17,43 +17,10 @@ import {
   Facebook,
   Instagram,
   Twitter,
-  Heart,
 } from "lucide-react";
 import { useState } from "react";
 import Image from "next/image";
-
-const featuredAnimals = [
-  {
-    name: "Bella",
-    age: "2 anos",
-    breed: "Beagle Mix",
-    gender: "Fêmea",
-    image: "https://images.unsplash.com/photo-1543466835-00a7907e9de1?ixlib=rb-4.0.3&auto=format&fit=crop&w=1074&q=80",
-    urgent: true,
-  },
-  {
-    name: "Oliver",
-    age: "4 meses",
-    breed: "Pelo Curto",
-    gender: "Macho",
-    image: "https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?ixlib=rb-4.0.3&auto=format&fit=crop&w=1143&q=80",
-  },
-  {
-    name: "Max",
-    age: "5 anos",
-    breed: "Golden Retriever",
-    gender: "Macho",
-    image: "https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?ixlib=rb-4.0.3&auto=format&fit=crop&w=1169&q=80",
-  },
-  {
-    name: "Luna",
-    age: "1 ano",
-    breed: "Siamês Mix",
-    gender: "Fêmea",
-    image: "https://images.unsplash.com/photo-1573865526739-10659fec78a5?ixlib=rb-4.0.3&auto=format&fit=crop&w=715&q=80",
-    isNew: true,
-  },
-];
+import LatestPets from "./latest-pets";
 
 const testimonials = [
   {
@@ -191,42 +158,8 @@ export default function LandingPage() {
             <p className="text-neutral-600 max-w-2xl mx-auto text-lg">Essas almas amorosas estão esperando por um lar.</p>
           </div>
 
-          {/* Mobile: Horizontal Scroll / Desktop: Grid */}
-          <div className="flex overflow-x-auto md:grid md:grid-cols-2 lg:grid-cols-4 gap-6 pb-8 md:pb-0 -mx-4 px-4 md:mx-0 md:px-0 no-scrollbar snap-x snap-mandatory">
-            {featuredAnimals.map((animal) => (
-              <div key={animal.name} className="min-w-70 md:min-w-0 bg-white rounded-large shadow-soft hover:shadow-custom-hover transition-all duration-300 transform hover:-translate-y-2 overflow-hidden snap-center group cursor-pointer">
-                <div className="relative h-64 overflow-hidden">
-                  <Image 
-                    src={animal.image} 
-                    alt={animal.name} 
-                    fill
-                    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 25vw"
-                    className="object-cover transition-transform duration-500 group-hover:scale-110"
-                  />
-                  {animal.urgent && (
-                    <div className="absolute top-4 right-4 bg-white/90 backdrop-blur-sm px-3 py-1 rounded-pill text-xs font-bold text-primary-600 uppercase tracking-wide shadow-sm">
-                      Urgente
-                    </div>
-                  )}
-                  {animal.isNew && (
-                    <div className="absolute top-4 right-4 bg-white/90 backdrop-blur-sm px-3 py-1 rounded-pill text-xs font-bold text-secondary-600 uppercase tracking-wide shadow-sm">
-                      Novo
-                    </div>
-                  )}
-                </div>
-                <div className="p-6">
-                  <div className="flex justify-between items-start mb-2">
-                    <h3 className="font-heading text-2xl font-bold text-neutral-900">{animal.name}</h3>
-                    <span className="text-neutral-500 text-sm bg-neutral-100 px-2 py-1 rounded-[8px]">{animal.age}</span>
-                  </div>
-                  <p className="text-neutral-500 mb-4">{animal.breed} • {animal.gender}</p>
-                  <button className="w-full bg-background-100 hover:bg-primary-50 text-primary-700 font-medium py-3 rounded-[8px] transition-colors flex items-center justify-center gap-2 group-hover:bg-primary-500 group-hover:text-white">
-                    Conhecer {animal.name} <Heart className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
+          {/* pets disponíveis mais recentes, cada um leva à página dele */}
+          <LatestPets />
 
           <div className="text-center mt-12">
             <Link href="/dashboard/discover" className="inline-flex items-center text-primary-600 font-semibold hover:text-primary-700 transition-colors">
