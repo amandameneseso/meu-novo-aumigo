@@ -372,7 +372,7 @@ describe("contato do adotante", () => {
     await approve(ana, biaApp);
     expect(await contact(ana, biaApp)).toEqual({
       email: "bia@exemplo.com",
-      phone: "11 98888-7777",
+      phone: "(11) 98888-7777", // guardado já formatado
     });
     await ana.as.mutation(api.applications.completeAdoption, { id: biaApp });
     expect((await contact(ana, biaApp)).email).toBe("bia@exemplo.com");

@@ -28,6 +28,7 @@ import { toast } from "sonner";
 import Link from "next/link";
 import Image from "next/image";
 import LoadingSpinner from "@/components/loading-spinner";
+import { LIMITS } from "@/convex/lib/limits";
 
 export default function AdoptPage() {
   const { id } = useParams();
@@ -263,7 +264,7 @@ export default function AdoptPage() {
                 value={formData.reason}
                 onChange={(e) => handleInputChange("reason", e.target.value)}
                 rows={3}
-                maxLength={450}
+                maxLength={LIMITS.applicationText}
               />
             </div>
 
@@ -277,7 +278,7 @@ export default function AdoptPage() {
                   handleInputChange("references", e.target.value)
                 }
                 rows={3}
-                maxLength={450}
+                maxLength={LIMITS.applicationText}
               />
             </div>
 
@@ -293,7 +294,7 @@ export default function AdoptPage() {
                   handleInputChange("additionalInfo", e.target.value)
                 }
                 rows={3}
-                maxLength={450}
+                maxLength={LIMITS.applicationText}
               />
             </div>
 

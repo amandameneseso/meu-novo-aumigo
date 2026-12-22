@@ -9,6 +9,7 @@ import {
   releasePet,
 } from "./lib/adoption";
 import { applicationData } from "./lib/validators";
+import { assertMaxLength, assertNotBlank, LIMITS } from "./lib/limits";
 
 // Envia uma solicitação de adoção. O solicitante é quem está logado e o
 // dono vem do próprio pet, então nada disso é confiado ao cliente.
@@ -19,6 +20,15 @@ export const createApplication = mutation({
   },
   handler: async (ctx, args) => {
     const user = await requireUser(ctx);
+    const { reason, references, additionalInfo } = args.applicationData;
+    assertNotBlank(reason, "O motivo da adoção");
+    assertMaxLength(reason, LIMITS.applicationText, "O motivo da adoção");
+    assertMaxLength(references, LIMITS.applicationText, "As referências");
+    assertMaxLength(
+      additionalInfo,
+      LIMITS.applicationText,
+      "As informações adicionais",
+    );
 
     const pet = await ctx.db.get(args.petId);
     if (!pet) {
@@ -164,8 +174,6 @@ export const getApplicationsByOwner = query({
 //   aprovada -> encerrada            (doador: "a adoção não deu certo")
 // ---------------------------------------------------------------------------
 
-const MAX_REASON_LENGTH = 500;
-
 // Carrega a solicitação exigindo que o usuário logado seja o doador.
 async function requirePetOwner(ctx, id) {
   const { user, doc } = await requireOwner(ctx, await ctx.db.get(id));
@@ -221,11 +229,7 @@ async function reject(ctx, id, reason) {
   requireStatus(application, "pendente", "Esta solicitação já foi respondida");
 
   const rejectionReason = reason?.trim() || undefined;
-  if (rejectionReason && rejectionReason.length > MAX_REASON_LENGTH) {
-    throw new ConvexError(
-      `O motivo pode ter no máximo ${MAX_REASON_LENGTH} caracteres`,
-    );
-  }
+  assertMaxLength(rejectionReason, LIMITS.rejectionReason, "O motivo");
 
   await ctx.db.patch(application._id, {
     status: "rejeitada",

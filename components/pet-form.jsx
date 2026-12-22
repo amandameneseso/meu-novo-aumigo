@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import CityCombobox from "./city-combobox";
+import { LIMITS } from "@/convex/lib/limits";
 
 const EMPTY_PET = {
   name: "",
@@ -177,6 +178,7 @@ export default function PetForm({
                 id="name"
                 value={petData.name}
                 onChange={(e) => handleChange("name", e.target.value)}
+                maxLength={LIMITS.petName}
                 placeholder="Digite o nome do pet"
               />
             </div>
@@ -207,6 +209,7 @@ export default function PetForm({
                 id="breed"
                 value={petData.breed}
                 onChange={(e) => handleChange("breed", e.target.value)}
+                maxLength={LIMITS.breed}
                 placeholder="Digite a raça"
               />
             </div>
@@ -304,6 +307,7 @@ export default function PetForm({
               id="description"
               value={petData.description}
               onChange={(e) => handleChange("description", e.target.value)}
+              maxLength={LIMITS.description}
               placeholder="Descreva a personalidade, os hábitos e quaisquer necessidades especiais do animal de estimação..."
               rows={4}
             />
@@ -450,6 +454,7 @@ export default function PetForm({
               id="medicalInfo"
               value={petData.medicalInfo}
               onChange={(e) => handleChange("medicalInfo", e.target.value)}
+              maxLength={LIMITS.medicalInfo}
               placeholder="Quaisquer condições médicas, vacinas ou necessidades especiais de cuidados..."
               rows={3}
             />

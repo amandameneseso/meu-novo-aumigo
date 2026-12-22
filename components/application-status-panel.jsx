@@ -12,8 +12,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
 import { Label } from "./ui/label";
 import { Textarea } from "./ui/textarea";
 import ApplicationStatusBadge from "./application-status-badge";
+import { LIMITS } from "@/convex/lib/limits";
 
-const MAX_REASON_LENGTH = 500; // igual ao limite em convex/applications.js
+const MAX_REASON_LENGTH = LIMITS.rejectionReason; // o mesmo do servidor
 
 // Texto do card "Status da solicitação", por status e por lado.
 function statusText(application, pet, isOwner) {

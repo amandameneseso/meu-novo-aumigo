@@ -1,6 +1,12 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { getCurrentUserOrNull, requireIdentity, requireUser } from "./lib/auth";
+import {
+  assertMaxLength,
+  assertNotBlank,
+  LIMITS,
+  normalizePhone,
+} from "./lib/limits";
 
 import { preferences as preferencesValidator } from "./lib/validators";
 import { deleteNotificationsAbout, notifyUser } from "./lib/notifications";
@@ -46,7 +52,8 @@ export const createUser = mutation({
     return await ctx.db.insert("users", {
       clerkId: identity.subject,
       email: email ?? "",
-      name: identity.name ?? args.name ?? "Usuário",
+      // o nome vem do Clerk; cortado no limite em vez de recusar o login
+      name: (identity.name ?? args.name ?? "Usuário").slice(0, LIMITS.userName),
       profileImage,
       createdAt: Date.now(),
       updatedAt: Date.now(),
@@ -98,8 +105,27 @@ export const updateUser = mutation({
   },
   handler: async (ctx, args) => {
     const user = await requireUser(ctx);
+    assertNotBlank(args.name, "O nome");
+    assertMaxLength(args.name, LIMITS.userName, "O nome");
+    assertMaxLength(args.location, LIMITS.userLocation, "A localização");
+    assertMaxLength(args.bio, LIMITS.bio, "A bio");
+
+    const changes = { ...args };
+    if (args.phone !== undefined) {
+      if (args.phone.trim() === "") {
+        changes.phone = undefined; // apagar o telefone
+      } else {
+        changes.phone = normalizePhone(args.phone);
+        if (!changes.phone) {
+          throw new ConvexError(
+            "Telefone inválido. Use o DDD e o número, ex.: (86) 99999-9999.",
+          );
+        }
+      }
+    }
+
     return await ctx.db.patch(user._id, {
-      ...args,
+      ...changes,
       updatedAt: Date.now(),
     });
   },

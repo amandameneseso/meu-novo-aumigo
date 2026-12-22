@@ -7,6 +7,7 @@ import { deleteNotificationsAbout } from "./lib/notifications";
 import { closeOpenApplicationsForPet } from "./lib/adoption";
 import { withCardInfo } from "./lib/petCards";
 import { isValidCity } from "./lib/cities";
+import { assertMaxLength, assertNotBlank, LIMITS } from "./lib/limits";
 
 // Texto usado pelo search index "search_text" (o índice busca em um campo só).
 function buildSearchText(pet) {
@@ -51,6 +52,18 @@ function assertValidLocation(location) {
   }
 }
 
+// Textos do pet: obrigatórios não podem vir em branco, e nenhum passa do
+// limite. Num update, campo não enviado (undefined) não é conferido.
+function assertValidPetTexts({ name, breed, description, medicalInfo }) {
+  assertNotBlank(name, "O nome");
+  assertNotBlank(breed, "A raça");
+  assertNotBlank(description, "A descrição");
+  assertMaxLength(name, LIMITS.petName, "O nome");
+  assertMaxLength(breed, LIMITS.breed, "A raça");
+  assertMaxLength(description, LIMITS.description, "A descrição");
+  assertMaxLength(medicalInfo, LIMITS.medicalInfo, "As informações médicas");
+}
+
 export const createPet = mutation({
   args: {
     name: v.string(),
@@ -75,6 +88,7 @@ export const createPet = mutation({
     const user = await requireUser(ctx);
     assertValidImages(args.images);
     assertValidLocation(args.location);
+    assertValidPetTexts(args);
     return await ctx.db.insert("pets", {
       ...args,
       searchText: buildSearchText(args),
@@ -324,6 +338,7 @@ export const updatePet = mutation({
     const { doc: pet } = await requireOwner(ctx, await ctx.db.get(id));
     assertValidImages(updateData.images);
     assertValidLocation(updateData.location);
+    assertValidPetTexts(updateData);
     // Em processo de adoção ou adotado, a disponibilidade muda só pelos
     // botões da solicitação (aprovar, confirmar, "não deu certo").
     if (pet.adoptionState && updateData.isAvailable === true) {

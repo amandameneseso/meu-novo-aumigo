@@ -46,6 +46,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import LoadingSpinner from "@/components/loading-spinner";
+import { LIMITS } from "@/convex/lib/limits";
+import { ConvexError } from "convex/values";
 
 export default function SettingsPage() {
   const { signOut } = useClerk();
@@ -138,7 +140,12 @@ export default function SettingsPage() {
       toast.success("Configurações salvas");
     } catch (error) {
       console.error("Erro ao salvar as configurações", error);
-      toast.error("Não foi possível salvar as configurações. Tente novamente.");
+      // erros de validação (ex.: telefone inválido) vêm com a explicação
+      toast.error(
+        error instanceof ConvexError
+          ? error.data
+          : "Não foi possível salvar as configurações. Tente novamente.",
+      );
     } finally {
       setIsLoading(false);
     }
@@ -215,19 +222,23 @@ export default function SettingsPage() {
                   id="name"
                   value={profileData.name}
                   onChange={(e) => handleProfileChange("name", e.target.value)}
+                  maxLength={LIMITS.userName}
                   placeholder="Digite seu nome completo ou instituição"
                 />
               </div>
 
               <div>
                 <Label htmlFor="phone" className="mb-2">
-                  Celular (opcional)
+                  Telefone com DDD (opcional)
                 </Label>
                 <Input
                   id="phone"
                   value={profileData.phone}
                   onChange={(e) => handleProfileChange("phone", e.target.value)}
-                  placeholder="Digite seu número de celular"
+                  placeholder="(86) 99999-9999"
+                  type="tel"
+                  inputMode="tel"
+                  maxLength={20}
                 />
               </div>
             </div>
@@ -243,6 +254,7 @@ export default function SettingsPage() {
                   handleProfileChange("location", e.target.value)
                 }
                 placeholder="Digite sua cidade ou região"
+                maxLength={LIMITS.userLocation}
               />
             </div>
 
@@ -254,6 +266,7 @@ export default function SettingsPage() {
                 id="bio"
                 value={profileData.bio}
                 onChange={(e) => handleProfileChange("bio", e.target.value)}
+                maxLength={LIMITS.bio}
                 placeholder="Conte-nos sobre você...."
                 rows={4}
               />
@@ -281,22 +294,20 @@ export default function SettingsPage() {
               <p className="mb-3 text-sm">Selecione uma ou mais opções</p>
 
               <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-                {["cachorro", "gato", "outros"].map(
-                  (type) => (
-                    <div key={type} className="flex items-center space-x-2">
-                      <Checkbox
-                        id={type}
-                        checked={preferences.petType.includes(type)}
-                        onCheckedChange={(checked) =>
-                          handleArrayPreferenceChange("petType", type, checked)
-                        }
-                      />
-                      <Label htmlFor={type} className="capitalize">
-                        {type}
-                      </Label>
-                    </div>
-                  ),
-                )}
+                {["cachorro", "gato", "outros"].map((type) => (
+                  <div key={type} className="flex items-center space-x-2">
+                    <Checkbox
+                      id={type}
+                      checked={preferences.petType.includes(type)}
+                      onCheckedChange={(checked) =>
+                        handleArrayPreferenceChange("petType", type, checked)
+                      }
+                    />
+                    <Label htmlFor={type} className="capitalize">
+                      {type}
+                    </Label>
+                  </div>
+                ))}
               </div>
             </div>
 
