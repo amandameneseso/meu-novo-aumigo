@@ -65,12 +65,12 @@ export const getCurrentUser = query({
 // Perfil público de outro usuário. Nunca inclui e-mail, telefone nem
 // preferências: o contato do adotante só chega ao doador pela solicitação
 // aprovada (applications.getApplicantContact), e o do doador não é mostrado.
+// Perfil público: aberto também para visitantes sem login, porque a página
+// do pet (pública) mostra quem está doando. Só nome, foto, bio e cidade;
+// e-mail, telefone e preferências nunca saem daqui.
 export const getUserById = query({
   args: { id: v.id("users") },
   handler: async (ctx, args) => {
-    const viewer = await getCurrentUserOrNull(ctx);
-    if (!viewer) return null;
-
     const target = await ctx.db.get(args.id);
     if (!target) return null;
 

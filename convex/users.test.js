@@ -91,6 +91,22 @@ describe("getUserById: perfil público", () => {
       expect(profile.preferences).toBeUndefined();
     }
   });
+
+  test("visitante sem login vê o perfil público, sem contato", async () => {
+    const t = setupTest();
+    const ana = await createUser(t, "ana");
+    await ana.as.mutation(api.users.updateUser, {
+      phone: "11 99999-0000",
+      location: "Teresina",
+    });
+
+    const profile = await t.query(api.users.getUserById, { id: ana.id });
+
+    expect(profile.name).toBe("ana");
+    expect(profile.location).toBe("Teresina");
+    expect(profile.email).toBeUndefined();
+    expect(profile.phone).toBeUndefined();
+  });
 });
 
 describe("updateUser", () => {

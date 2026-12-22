@@ -185,7 +185,8 @@ export default function UserProfilePage() {
                   variant="secondary"
                   className="self-start sm:self-center"
                 >
-                  {availablePets?.length} disponível
+                  {availablePets?.length}{" "}
+                  {availablePets?.length === 1 ? "disponível" : "disponíveis"}
                 </Badge>
               </div>
             </CardHeader>
