@@ -22,11 +22,15 @@ import {
   PlusCircle,
   Settings,
   Calendar,
+  House,
 } from "lucide-react";
 import Link from "next/link";
 import PetCard from "@/components/pet-card";
 import ApplicationStatusBadge from "@/components/application-status-badge";
 import LoadingSpinner from "@/components/loading-spinner";
+
+// Quantas solicitações o perfil mostra antes do "Ver todas".
+const PREVIEW_COUNT = 3;
 
 export default function ProfilePage() {
   const { user } = useUser();
@@ -48,6 +52,12 @@ export default function ProfilePage() {
   if (!currentUser) {
     return <LoadingSpinner />;
   }
+
+  // adotados ficam numa seção separada, fora de "Meus pets"
+  const activePets = userPets?.filter((pet) => pet.adoptionState !== "adotado");
+  const adoptedPets = userPets?.filter(
+    (pet) => pet.adoptionState === "adotado",
+  );
 
   return (
     <div className="p-6">
@@ -127,7 +137,7 @@ export default function ProfilePage() {
                 Meus pets
               </div>
 
-              <Badge variant="secondary">{userPets?.length || 0} pets</Badge>
+              <Badge variant="secondary">{activePets?.length || 0} pets</Badge>
             </CardTitle>
 
             <CardDescription>
@@ -136,9 +146,9 @@ export default function ProfilePage() {
           </CardHeader>
 
           <CardContent>
-            {userPets && userPets.length > 0 ? (
+            {activePets && activePets.length > 0 ? (
               <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
-                {userPets.map((pet) => (
+                {activePets.map((pet) => (
                   <PetCard
                     key={pet._id}
                     pet={pet}
@@ -167,6 +177,35 @@ export default function ProfilePage() {
           </CardContent>
         </Card>
 
+        {/* Pets adotados */}
+        {adoptedPets && adoptedPets.length > 0 && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center justify-between">
+                <div className="flex items-center">
+                  <House className="mr-2 size-5" />
+                  Pets adotados
+                </div>
+                <Badge variant="secondary">{adoptedPets.length} pets</Badge>
+              </CardTitle>
+              <CardDescription>
+                Pets seus que já encontraram um lar
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
+                {adoptedPets.map((pet) => (
+                  <PetCard
+                    key={pet._id}
+                    pet={pet}
+                    currentUserId={currentUser._id}
+                  />
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
         {/* Solicitações */}
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
           <Card>
@@ -178,7 +217,7 @@ export default function ProfilePage() {
             <CardContent>
               {applications && applications.length > 0 ? (
                 <div className="space-y-4">
-                  {applications.map((application) => (
+                  {applications.slice(0, PREVIEW_COUNT).map((application) => (
                     <div
                       key={application._id}
                       className="rounded-lg border p-4"
@@ -202,6 +241,13 @@ export default function ProfilePage() {
                       </Link>
                     </div>
                   ))}
+                  {applications.length > PREVIEW_COUNT && (
+                    <Button variant="ghost" className="w-full" asChild>
+                      <Link href="/dashboard/applications">
+                        Ver todas ({applications.length})
+                      </Link>
+                    </Button>
+                  )}
                 </div>
               ) : (
                 <div className="py-8 text-center">
@@ -222,10 +268,11 @@ export default function ProfilePage() {
             </CardHeader>
 
             <CardContent>
-              <CardContent>
-                {receivedApplications && receivedApplications.length > 0 ? (
-                  <div className="space-y-4">
-                    {receivedApplications.map((application) => (
+              {receivedApplications && receivedApplications.length > 0 ? (
+                <div className="space-y-4">
+                  {receivedApplications
+                    .slice(0, PREVIEW_COUNT)
+                    .map((application) => (
                       <div
                         key={application._id}
                         className="rounded-lg border p-4"
@@ -251,16 +298,20 @@ export default function ProfilePage() {
                         </Link>
                       </div>
                     ))}
-                  </div>
-                ) : (
-                  <div className="py-8 text-center">
-                    <Calendar className="mx-auto mb-2 size-8 text-gray-400" />
-                    <p className="text-gray-600">
-                      Nenhuma solicitação recebida
-                    </p>
-                  </div>
-                )}
-              </CardContent>
+                  {receivedApplications.length > PREVIEW_COUNT && (
+                    <Button variant="ghost" className="w-full" asChild>
+                      <Link href="/dashboard/applications?tab=received">
+                        Ver todas ({receivedApplications.length})
+                      </Link>
+                    </Button>
+                  )}
+                </div>
+              ) : (
+                <div className="py-8 text-center">
+                  <Calendar className="mx-auto mb-2 size-8 text-gray-400" />
+                  <p className="text-gray-600">Nenhuma solicitação recebida</p>
+                </div>
+              )}
             </CardContent>
           </Card>
         </div>
