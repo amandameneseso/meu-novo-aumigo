@@ -22,7 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { ArrowLeft, PawPrint, Send } from "lucide-react";
+import { ArrowLeft, Contact, Mail, PawPrint, Phone, Send } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { toast } from "sonner";
 import Link from "next/link";
@@ -67,12 +67,7 @@ export default function AdoptPage() {
     }
 
     // Validar campos obrigatórios
-    const requiredFields = [
-      "experience",
-      "livingSpace",
-      "otherPets",
-      "reason",
-    ];
+    const requiredFields = ["experience", "livingSpace", "otherPets", "reason"];
     const missingFields = requiredFields.filter(
       (field) => !formData[field].trim(),
     );
@@ -125,7 +120,11 @@ export default function AdoptPage() {
           <h1 className="mb-2 text-3xl font-bold text-gray-900">
             Adotar {pet.name}
           </h1>
-          <p className="w-[85%] mx-auto">Caso você tenha interesse em adotar este animalzinho, preencha os dados abaixo e clique em Enviar para iniciar o processo de adoção. O dono do pet será notificado e receberá a solicitação.</p>
+          <p className="mx-auto w-[85%]">
+            Caso você tenha interesse em adotar este animalzinho, preencha os
+            dados abaixo e clique em Enviar para iniciar o processo de adoção. O
+            dono do pet será notificado e receberá a solicitação.
+          </p>
         </div>
       </div>
 
@@ -174,7 +173,8 @@ export default function AdoptPage() {
         <CardHeader>
           <CardTitle>Solicitação de adoção</CardTitle>
           <CardDescription>
-            Por favor, forneça informações detalhadas para nos ajudar a garantir o novo lar perfeito para {pet.name}.
+            Por favor, forneça informações detalhadas para nos ajudar a garantir
+            o novo lar perfeito para {pet.name}.
           </CardDescription>
         </CardHeader>
 
@@ -295,6 +295,40 @@ export default function AdoptPage() {
                 rows={3}
                 maxLength={450}
               />
+            </div>
+
+            {/* o que o doador recebe se aprovar (getApplicantContact) */}
+            <div className="rounded-lg border bg-gray-50 p-4 text-sm">
+              <p className="mb-2 flex items-center gap-2 font-medium">
+                <Contact className="size-4" />
+                Se a solicitação for aprovada, o doador vai receber o seu
+                contato:
+              </p>
+              <ul className="space-y-1 text-gray-700">
+                <li className="flex items-center gap-2">
+                  <Mail className="size-4 text-gray-500" />
+                  {currentUser.email || "E-mail não cadastrado"}
+                </li>
+                <li className="flex items-center gap-2">
+                  <Phone className="size-4 text-gray-500" />
+                  {currentUser.phone ? (
+                    currentUser.phone
+                  ) : (
+                    <span>
+                      Telefone não cadastrado.{" "}
+                      {/* nova aba, para não perder o que já foi preenchido;
+                          o telefone aparece aqui assim que for salvo */}
+                      <Link
+                        href="/dashboard/settings"
+                        target="_blank"
+                        className="text-primary font-medium underline underline-offset-2"
+                      >
+                        Cadastrar telefone
+                      </Link>
+                    </span>
+                  )}
+                </li>
+              </ul>
             </div>
 
             <div className="flex justify-end space-x-4">
