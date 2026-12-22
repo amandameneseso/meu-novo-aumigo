@@ -80,12 +80,15 @@ export const createApplication = mutation({
 
 // Só o solicitante ou o dono do pet podem ver a solicitação.
 export const getApplicationById = query({
-  args: { id: v.id("adoptionApplications") },
+  // o id vem do endereço da página: um link malformado devolve null (a
+  // página mostra "indisponível") em vez de erro de validação
+  args: { id: v.string() },
   handler: async (ctx, args) => {
     const user = await getCurrentUserOrNull(ctx);
     if (!user) return null;
 
-    const application = await ctx.db.get(args.id);
+    const id = ctx.db.normalizeId("adoptionApplications", args.id);
+    const application = id ? await ctx.db.get(id) : null;
     if (!application) return null;
 
     if (
@@ -104,12 +107,13 @@ export const getApplicationById = query({
 const CONTACT_STATUSES = ["aprovada", "concluida"];
 
 export const getApplicantContact = query({
-  args: { id: v.id("adoptionApplications") },
+  args: { id: v.string() },
   handler: async (ctx, args) => {
     const viewer = await getCurrentUserOrNull(ctx);
     if (!viewer) return null;
 
-    const application = await ctx.db.get(args.id);
+    const id = ctx.db.normalizeId("adoptionApplications", args.id);
+    const application = id ? await ctx.db.get(id) : null;
     if (!application || application.ownerId !== viewer._id) return null;
     if (!CONTACT_STATUSES.includes(application.status)) return null;
 

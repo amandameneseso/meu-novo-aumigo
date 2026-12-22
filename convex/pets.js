@@ -266,11 +266,15 @@ export const getRecommendedPets = query({
 });
 
 export const getPetsByOwner = query({
-  args: { ownerId: v.id("users") },
+  // o id vem do endereço da página: um link malformado devolve null (a
+  // página mostra "indisponível") em vez de erro de validação
+  args: { ownerId: v.string() },
   handler: async (ctx, args) => {
+    const ownerId = ctx.db.normalizeId("users", args.ownerId);
+    if (!ownerId) return [];
     const pets = await ctx.db
       .query("pets")
-      .withIndex("by_owner", (q) => q.eq("ownerId", args.ownerId))
+      .withIndex("by_owner", (q) => q.eq("ownerId", ownerId))
       .collect();
     return await withCardInfo(ctx, pets);
   },
@@ -306,9 +310,12 @@ export const getPetsForSitemap = query({
 });
 
 export const getPetById = query({
-  args: { id: v.id("pets") },
+  // o id vem do endereço da página: um link malformado devolve null (a
+  // página mostra "indisponível") em vez de erro de validação
+  args: { id: v.string() },
   handler: async (ctx, args) => {
-    return await ctx.db.get(args.id);
+    const id = ctx.db.normalizeId("pets", args.id);
+    return id ? await ctx.db.get(id) : null;
   },
 });
 

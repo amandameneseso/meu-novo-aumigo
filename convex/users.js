@@ -77,9 +77,12 @@ export const getCurrentUser = query({
 // do pet (pública) mostra quem está doando. Só nome, foto, bio e cidade;
 // e-mail, telefone e preferências nunca saem daqui.
 export const getUserById = query({
-  args: { id: v.id("users") },
+  // o id vem do endereço da página: um link malformado devolve null (a
+  // página mostra "indisponível") em vez de erro de validação
+  args: { id: v.string() },
   handler: async (ctx, args) => {
-    const target = await ctx.db.get(args.id);
+    const id = ctx.db.normalizeId("users", args.id);
+    const target = id ? await ctx.db.get(id) : null;
     if (!target) return null;
 
     return {

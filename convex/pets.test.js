@@ -468,3 +468,27 @@ describe("dados do card junto com a lista", () => {
     expect(pets[0].myApplication).toBeNull();
   });
 });
+
+describe("id malformado no endereço", () => {
+  test("as consultas da página devolvem null em vez de erro", async () => {
+    const t = setupTest();
+    const ana = await createUser(t, "ana");
+    const petId = await ana.as.mutation(api.pets.createPet, validPet());
+
+    expect(await t.query(api.pets.getPetById, { id: "abc" })).toBeNull();
+    expect(await t.query(api.users.getUserById, { id: "abc" })).toBeNull();
+    expect(await t.query(api.pets.getPetsByOwner, { ownerId: "abc" })).toEqual(
+      [],
+    );
+    expect(
+      await ana.as.query(api.applications.getApplicationById, { id: "abc" }),
+    ).toBeNull();
+    expect(
+      await ana.as.query(api.applications.getApplicantContact, { id: "abc" }),
+    ).toBeNull();
+    // id de outra tabela também não serve
+    expect(await t.query(api.users.getUserById, { id: petId })).toBeNull();
+    // e o id certo continua funcionando
+    expect((await t.query(api.pets.getPetById, { id: petId }))._id).toBe(petId);
+  });
+});
