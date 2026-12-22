@@ -13,8 +13,9 @@ import {
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft, User, Mail, Phone, MapPin } from "lucide-react";
+import { ArrowLeft, User, Mail, Phone, MapPin, PawPrint } from "lucide-react";
 import LoadingSpinner from "@/components/loading-spinner";
 import ApplicationStatusBadge from "@/components/application-status-badge";
 import ApplicationStatusPanel from "@/components/application-status-panel";
@@ -131,9 +132,22 @@ export default function ApplicationDetailsPage() {
             </CardHeader>
 
             <CardContent>
-              <div className="flex items-center space-x-4">
-                <div className="flex size-16 items-center justify-center rounded-lg bg-gray-100">
-                  <User className="size-8 text-gray-400" />
+              <Link
+                href={`/dashboard/pets/${pet._id}`}
+                className="flex items-center space-x-4"
+              >
+                <div className="relative flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-gray-100">
+                  {pet.images?.[0] ? (
+                    <Image
+                      src={pet.images[0]}
+                      alt={pet.name}
+                      fill
+                      sizes="80px"
+                      className="object-cover"
+                    />
+                  ) : (
+                    <PawPrint className="size-8 text-gray-400" />
+                  )}
                 </div>
 
                 <div>
@@ -145,7 +159,7 @@ export default function ApplicationDetailsPage() {
                     {pet.age} ano(s) &middot; {pet.location}
                   </p>
                 </div>
-              </div>
+              </Link>
             </CardContent>
           </Card>
 
