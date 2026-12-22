@@ -370,3 +370,51 @@ describe("getLatestPets", () => {
     expect(await t.query(api.pets.getLatestPets, { limit: 0 })).toHaveLength(1);
   });
 });
+
+describe("dados do card junto com a lista", () => {
+  test("cada pet vem com o dono (perfil público) e a solicitação de quem vê", async () => {
+    const t = setupTest();
+    const ana = await createUser(t, "ana");
+    const bia = await createUser(t, "bia");
+    await ana.as.mutation(api.users.updateUser, { phone: "11 99999-0000" });
+    const thor = await ana.as.mutation(
+      api.pets.createPet,
+      validPet({ name: "Thor" }),
+    );
+    await ana.as.mutation(api.pets.createPet, validPet({ name: "Mia" }));
+    await bia.as.mutation(api.applications.createApplication, {
+      petId: thor,
+      applicationData: validApplication,
+    });
+
+    const args = {
+      searchTerm: "",
+      filters: emptyFilters,
+      paginationOpts: { numItems: 10, cursor: null },
+    };
+    const { page } = await bia.as.query(api.pets.getFilteredPets, args);
+    const byName = Object.fromEntries(page.map((pet) => [pet.name, pet]));
+
+    expect(byName.Thor.owner.name).toBe("ana");
+    expect(byName.Thor.owner.phone).toBeUndefined();
+    expect(byName.Thor.owner.email).toBeUndefined();
+    expect(byName.Thor.myApplication.status).toBe("pendente");
+    expect(byName.Mia.myApplication).toBeNull();
+
+    // visitante: dono sim, solicitação não
+    const guest = await t.query(api.pets.getFilteredPets, args);
+    expect(guest.page.every((pet) => pet.owner.name === "ana")).toBe(true);
+    expect(guest.page.every((pet) => pet.myApplication === null)).toBe(true);
+  });
+
+  test("vale também para os pets de um doador", async () => {
+    const t = setupTest();
+    const ana = await createUser(t, "ana");
+    await ana.as.mutation(api.pets.createPet, validPet());
+
+    const pets = await t.query(api.pets.getPetsByOwner, { ownerId: ana.id });
+
+    expect(pets[0].owner.name).toBe("ana");
+    expect(pets[0].myApplication).toBeNull();
+  });
+});

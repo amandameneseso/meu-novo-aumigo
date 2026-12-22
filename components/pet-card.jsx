@@ -6,23 +6,17 @@ import { Button } from "./ui/button";
 import PetStatusBadge from "./pet-status-badge";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { PawPrint, MapPin, Calendar, Weight, User } from "lucide-react";
-import { useQuery } from "convex/react";
-import { api } from "@/convex/_generated/api";
 import Link from "next/link";
 import Image from "next/image";
 
+// O pet vem das consultas de lista (getFilteredPets, getPetsByOwner,
+// getRecommendedPets) já com owner e myApplication (convex/lib/petCards.js),
+// então o card não faz consultas próprias.
 export default function PetCard({ pet, currentUserId }) {
   const [imageError, setImageError] = useState(false);
 
-  const owner = useQuery(
-    api.users.getUserById,
-    pet.ownerId ? { id: pet.ownerId } : "skip",
-  );
-  const application = useQuery(
-    api.applications.getApplicationByPetAndApplicant,
-    // o solicitante é sempre o usuário logado (definido no servidor)
-    currentUserId && pet._id ? { petId: pet._id } : "skip",
-  );
+  const owner = pet.owner;
+  const application = pet.myApplication;
 
   const petHref = `/dashboard/pets/${pet._id}`;
   const applicationHref = application

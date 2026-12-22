@@ -5,6 +5,7 @@ import { getCurrentUserOrNull, requireOwner, requireUser } from "./lib/auth";
 import { activityLevel, petGender, petSize, petType } from "./lib/validators";
 import { deleteNotificationsAbout } from "./lib/notifications";
 import { closeOpenApplicationsForPet } from "./lib/adoption";
+import { withCardInfo } from "./lib/petCards";
 
 // Texto usado pelo search index "search_text" (o índice busca em um campo só).
 function buildSearchText(pet) {
@@ -183,13 +184,12 @@ export const getFilteredPets = query({
     const result = await pets.paginate(args.paginationOpts);
 
     const location = filters.location.trim().toLowerCase();
-    if (!location) return result;
-    return {
-      ...result,
-      page: result.page.filter((pet) =>
-        pet.location.toLowerCase().includes(location),
-      ),
-    };
+    const page = location
+      ? result.page.filter((pet) =>
+          pet.location.toLowerCase().includes(location),
+        )
+      : result.page;
+    return { ...result, page: await withCardInfo(ctx, page) };
   },
 });
 
@@ -229,17 +229,21 @@ export const getRecommendedPets = query({
       }
     }
 
-    return recommended.length > 0 ? recommended : fallback;
+    return await withCardInfo(
+      ctx,
+      recommended.length > 0 ? recommended : fallback,
+    );
   },
 });
 
 export const getPetsByOwner = query({
   args: { ownerId: v.id("users") },
   handler: async (ctx, args) => {
-    return await ctx.db
+    const pets = await ctx.db
       .query("pets")
       .withIndex("by_owner", (q) => q.eq("ownerId", args.ownerId))
       .collect();
+    return await withCardInfo(ctx, pets);
   },
 });
 
