@@ -56,9 +56,18 @@ export default defineSchema({
     .index("by_type", ["type"])
     .index("by_availability", ["isAvailable"])
     .index("by_availability_type", ["isAvailable", "type"])
+    // filtro de cidade em "Adotar" (cidade no formato "Teresina - PI")
+    .index("by_availability_location", ["isAvailable", "location"])
     .searchIndex("search_text", {
       searchField: "searchText",
-      filterFields: ["isAvailable", "type", "size", "gender", "activityLevel"],
+      filterFields: [
+        "isAvailable",
+        "type",
+        "size",
+        "gender",
+        "activityLevel",
+        "location",
+      ],
     }),
 
   adoptionApplications: defineTable({

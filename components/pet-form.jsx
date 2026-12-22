@@ -25,6 +25,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
+import CityCombobox from "./city-combobox";
 
 const EMPTY_PET = {
   name: "",
@@ -287,12 +288,12 @@ export default function PetForm({
 
           {/* localização */}
           <div>
-            <Label htmlFor="location">Localização *</Label>
-            <Input
+            <Label htmlFor="location">Cidade *</Label>
+            {/* só aceita cidades da lista do IBGE ("Teresina - PI") */}
+            <CityCombobox
               id="location"
               value={petData.location}
-              onChange={(e) => handleChange("location", e.target.value)}
-              placeholder="Digite a cidade ou região"
+              onChange={(city) => handleChange("location", city)}
             />
           </div>
 

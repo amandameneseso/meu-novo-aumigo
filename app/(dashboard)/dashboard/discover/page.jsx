@@ -18,6 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { Search, Filter, X } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import LoadingSpinner from "@/components/loading-spinner";
+import CityCombobox from "@/components/city-combobox";
 import { useSearchParams } from "next/navigation";
 
 const PAGE_SIZE = 20;
@@ -29,6 +30,7 @@ export default function DiscoverPage() {
   const searchParams = useSearchParams();
   const typeFromUrl = searchParams.get("tipo");
   const [searchTerm, setSearchTerm] = useState("");
+  const [filtersVersion, setFiltersVersion] = useState(0);
   const [filters, setFilters] = useState({
     type: TYPES_FROM_URL.includes(typeFromUrl) ? typeFromUrl : "",
     breed: "",
@@ -70,6 +72,7 @@ export default function DiscoverPage() {
   };
 
   const clearFilters = () => {
+    setFiltersVersion((v) => v + 1); // limpa também o texto da cidade
     setFilters({
       type: "",
       breed: "",
@@ -339,13 +342,19 @@ export default function DiscoverPage() {
             </div>
 
             <div>
-              <Label className="mb-2 block text-sm font-medium text-gray-700">
-                Localização
+              <Label
+                htmlFor="location-filter"
+                className="mb-2 block text-sm font-medium text-gray-700"
+              >
+                Cidade
               </Label>
-              <Input
-                placeholder="Digite a cidade"
+              {/* filtra no banco pela cidade exata da lista do IBGE */}
+              <CityCombobox
+                key={filtersVersion}
+                id="location-filter"
                 value={filters.location}
-                onChange={(e) => handleFilterChange("location", e.target.value)}
+                onChange={(city) => handleFilterChange("location", city)}
+                placeholder="Digite a cidade"
               />
             </div>
           </div>

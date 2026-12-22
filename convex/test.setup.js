@@ -37,7 +37,7 @@ export function validPet(overrides = {}) {
     goodWithPets: true,
     isHouseTrained: true,
     isCastrado: true,
-    location: "São Paulo",
+    location: "São Paulo - SP",
     ...overrides,
   };
 }

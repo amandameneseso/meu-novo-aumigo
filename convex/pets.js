@@ -6,6 +6,7 @@ import { activityLevel, petGender, petSize, petType } from "./lib/validators";
 import { deleteNotificationsAbout } from "./lib/notifications";
 import { closeOpenApplicationsForPet } from "./lib/adoption";
 import { withCardInfo } from "./lib/petCards";
+import { isValidCity } from "./lib/cities";
 
 // Texto usado pelo search index "search_text" (o índice busca em um campo só).
 function buildSearchText(pet) {
@@ -40,6 +41,16 @@ function assertValidImages(images) {
   }
 }
 
+// A cidade vem da lista do IBGE ("Teresina - PI"), o que permite filtrar
+// por cidade no banco (getFilteredPets).
+function assertValidLocation(location) {
+  if (location !== undefined && !isValidCity(location)) {
+    throw new ConvexError(
+      'Escolha a cidade na lista, no formato "Cidade - UF" (ex.: Teresina - PI).',
+    );
+  }
+}
+
 export const createPet = mutation({
   args: {
     name: v.string(),
@@ -63,6 +74,7 @@ export const createPet = mutation({
     // o dono é sempre quem está logado, nunca um id enviado pelo cliente
     const user = await requireUser(ctx);
     assertValidImages(args.images);
+    assertValidLocation(args.location);
     return await ctx.db.insert("pets", {
       ...args,
       searchText: buildSearchText(args),
@@ -122,6 +134,7 @@ export const getFilteredPets = query({
       pets = ctx.db.query("pets").withSearchIndex("search_text", (q) => {
         let search = q.search("searchText", searchTerm).eq("isAvailable", true);
         if (filters.type) search = search.eq("type", filters.type);
+        if (filters.location) search = search.eq("location", filters.location);
         if (filters.size) search = search.eq("size", filters.size);
         if (filters.gender) search = search.eq("gender", filters.gender);
         if (filters.activityLevel) {
@@ -130,16 +143,20 @@ export const getFilteredPets = query({
         return search;
       });
     } else {
+      // a cidade é o filtro mais restrito; com ela, o tipo vira condição abaixo
+      const allPets = ctx.db.query("pets");
       pets = (
-        filters.type
-          ? ctx.db
-              .query("pets")
-              .withIndex("by_availability_type", (q) =>
+        filters.location
+          ? allPets.withIndex("by_availability_location", (q) =>
+              q.eq("isAvailable", true).eq("location", filters.location),
+            )
+          : filters.type
+            ? allPets.withIndex("by_availability_type", (q) =>
                 q.eq("isAvailable", true).eq("type", filters.type),
               )
-          : ctx.db
-              .query("pets")
-              .withIndex("by_availability", (q) => q.eq("isAvailable", true))
+            : allPets.withIndex("by_availability", (q) =>
+                q.eq("isAvailable", true),
+              )
       ).order("desc");
     }
 
@@ -147,6 +164,9 @@ export const getFilteredPets = query({
     const conditions = [];
     const field = (q, name) => q.field(name);
     if (!searchTerm) {
+      if (filters.location && filters.type) {
+        conditions.push((q) => q.eq(field(q, "type"), filters.type));
+      }
       if (filters.size) {
         conditions.push((q) => q.eq(field(q, "size"), filters.size));
       }
@@ -181,15 +201,9 @@ export const getFilteredPets = query({
       pets = pets.filter((q) => q.and(...conditions.map((c) => c(q))));
     }
 
+    // todos os filtros rodam antes da paginação: as páginas vêm cheias
     const result = await pets.paginate(args.paginationOpts);
-
-    const location = filters.location.trim().toLowerCase();
-    const page = location
-      ? result.page.filter((pet) =>
-          pet.location.toLowerCase().includes(location),
-        )
-      : result.page;
-    return { ...result, page: await withCardInfo(ctx, page) };
+    return { ...result, page: await withCardInfo(ctx, result.page) };
   },
 });
 
@@ -309,6 +323,7 @@ export const updatePet = mutation({
     // só o dono pode editar o pet
     const { doc: pet } = await requireOwner(ctx, await ctx.db.get(id));
     assertValidImages(updateData.images);
+    assertValidLocation(updateData.location);
     // Em processo de adoção ou adotado, a disponibilidade muda só pelos
     // botões da solicitação (aprovar, confirmar, "não deu certo").
     if (pet.adoptionState && updateData.isAvailable === true) {

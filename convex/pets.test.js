@@ -229,6 +229,56 @@ describe("getFilteredPets", () => {
     ).toEqual(["Mia"]);
   });
 
+  test("filtro de cidade no banco: páginas cheias, com tipo e com busca", async () => {
+    const t = setupTest();
+    const ana = await createUser(t, "ana");
+    // 3 pets em Teresina intercalados com 6 em São Paulo
+    for (let i = 0; i < 9; i++) {
+      await ana.as.mutation(
+        api.pets.createPet,
+        validPet({
+          name: `Pet ${i}`,
+          type: i === 0 ? "gato" : "cachorro",
+          location: i % 3 === 0 ? "Teresina - PI" : "São Paulo - SP",
+        }),
+      );
+    }
+    const teresina = { location: "Teresina - PI" };
+
+    // antes, o filtro rodava depois da paginação e a 1ª página vinha com 1
+    const first = await search(t, "", teresina, 2);
+    expect(first.page).toHaveLength(2);
+    expect(first.page.every((p) => p.location === "Teresina - PI")).toBe(true);
+
+    const gatos = await search(t, "", { ...teresina, type: "gato" });
+    expect(gatos.page.map((p) => p.name)).toEqual(["Pet 0"]);
+
+    const busca = await search(t, "pet", teresina);
+    expect(busca.page).toHaveLength(3);
+  });
+
+  test("a cidade tem que ser da lista do IBGE", async () => {
+    const t = setupTest();
+    const ana = await createUser(t, "ana");
+    await expect(
+      ana.as.mutation(api.pets.createPet, validPet({ location: "Teresina" })),
+    ).rejects.toThrow("Escolha a cidade na lista");
+
+    const id = await ana.as.mutation(api.pets.createPet, validPet());
+    await expect(
+      ana.as.mutation(api.pets.updatePet, {
+        id,
+        location: "Cidade Inventada - XX",
+      }),
+    ).rejects.toThrow("Escolha a cidade na lista");
+    await ana.as.mutation(api.pets.updatePet, {
+      id,
+      location: "Teresina - PI",
+    });
+    const pet = await t.run((ctx) => ctx.db.get(id));
+    expect(pet.location).toBe("Teresina - PI");
+  });
+
   test("faixas de idade: filhote 0-1, adulto 2-7, idoso 8+", async () => {
     const t = setupTest();
     const ana = await createUser(t, "ana");
