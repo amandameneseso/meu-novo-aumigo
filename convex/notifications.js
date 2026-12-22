@@ -4,7 +4,7 @@ import { getCurrentUserOrNull, requireOwner, requireUser } from "./lib/auth";
 
 // Não existe mais uma mutation pública para criar notificações: elas são
 // criadas pelo servidor (ver lib/notifications.js), dentro de
-// createApplication e updateApplicationStatus.
+// createApplication e as ações do processo de adoção.
 
 // Notificações do usuário logado.
 export const getNotificationsByUser = query({

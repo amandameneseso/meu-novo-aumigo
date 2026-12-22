@@ -22,12 +22,10 @@ import {
   PlusCircle,
   Settings,
   Calendar,
-  Check,
-  X,
-  Clock,
 } from "lucide-react";
 import Link from "next/link";
 import PetCard from "@/components/pet-card";
+import ApplicationStatusBadge from "@/components/application-status-badge";
 import LoadingSpinner from "@/components/loading-spinner";
 
 export default function ProfilePage() {
@@ -50,33 +48,6 @@ export default function ProfilePage() {
   if (!currentUser) {
     return <LoadingSpinner />;
   }
-
-  const getStatusIcon = (status) => {
-    switch (status) {
-      case "pendente":
-        return <Clock className="size-4 text-yellow-500" />;
-      case "aceita":
-        return <Check className="size-4 text-green-500" />;
-      case "rejeitada":
-        return <X className="size-4 text-red-500" />;
-      default:
-        return <Clock className="size-4 text-gray-500" />;
-    }
-  };
-
-  // botões
-  const getStatusColor = (status) => {
-    switch (status) {
-      case "pendente":
-        return "bg-yellow-100 text-yellow-800";
-      case "aceita":
-        return "bg-green-100 text-green-800";
-      case "rejeitada":
-        return "bg-red-100 text-red-800";
-      default:
-        return "bg-gray-100 text-gray-800";
-    }
-  };
 
   return (
     <div className="p-6">
@@ -214,12 +185,7 @@ export default function ProfilePage() {
                     >
                       <div className="mb-2 flex items-center justify-between">
                         <h4 className="font-medium">Solicitação de adoção</h4>
-                        <div className="flex items-center space-x-2">
-                          {getStatusIcon(application.status)}
-                          <Badge className={getStatusColor(application.status)}>
-                            {application.status}
-                          </Badge>
-                        </div>
+                        <ApplicationStatusBadge status={application.status} />
                       </div>
 
                       <p className="mb-2 text-sm text-gray-600">
@@ -264,14 +230,7 @@ export default function ProfilePage() {
                       >
                         <div className="mb-2 flex items-center justify-between">
                           <h4 className="font-medium">Solicitação recebida</h4>
-                          <div className="flex items-center space-x-2">
-                            {getStatusIcon(application.status)}
-                            <Badge
-                              className={getStatusColor(application.status)}
-                            >
-                              {application.status}
-                            </Badge>
-                          </div>
+                          <ApplicationStatusBadge status={application.status} />
                         </div>
 
                         <p className="mb-2 text-sm text-gray-600">

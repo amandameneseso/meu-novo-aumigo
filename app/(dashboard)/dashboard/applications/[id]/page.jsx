@@ -1,8 +1,6 @@
 "use client";
 
-import { useState } from "react";
-import { useQuery, useMutation } from "convex/react";
-import { ConvexError } from "convex/values";
+import { useQuery } from "convex/react";
 import { useParams, useRouter } from "next/navigation";
 import { api } from "@/convex/_generated/api";
 import { Button } from "@/components/ui/button";
@@ -13,27 +11,17 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import Link from "next/link";
-import { toast } from "sonner";
-import {
-  ArrowLeft,
-  Check,
-  X,
-  User,
-  Mail,
-  Phone,
-  MapPin,
-  Calendar,
-} from "lucide-react";
+import { ArrowLeft, User, Mail, Phone, MapPin } from "lucide-react";
 import LoadingSpinner from "@/components/loading-spinner";
+import ApplicationStatusBadge from "@/components/application-status-badge";
+import ApplicationStatusPanel from "@/components/application-status-panel";
 
 export default function ApplicationDetailsPage() {
   const { id } = useParams();
   const router = useRouter();
-  const [isUpdating, setIsUpdating] = useState(false);
 
   const currentUser = useQuery(api.users.getCurrentUser);
   const application = useQuery(api.applications.getApplicationById, { id: id });
@@ -50,35 +38,6 @@ export default function ApplicationDetailsPage() {
     api.applications.getApplicantContact,
     application ? { id: application._id } : "skip",
   );
-  const updateApplicationStatus = useMutation(
-    api.applications.updateApplicationStatus,
-  );
-
-  const handleStatusUpdate = async (status) => {
-    if (!application || !applicant || !pet || !currentUser) return;
-
-    setIsUpdating(true);
-    try {
-      // o servidor confere se você é o dono e notifica o solicitante
-      await updateApplicationStatus({
-        id: application._id,
-        status,
-      });
-
-      toast.success(`Solicitação ${status} com sucesso.`);
-      router.push("/dashboard/profile");
-    } catch (error) {
-      console.error("Erro ao atualizar a solicitação", error);
-      toast.error(
-        error instanceof ConvexError
-          ? error.data
-          : "Falha ao atualizar a solicitação. Tente novamente.",
-      );
-    } finally {
-      setIsUpdating(false);
-    }
-  };
-
   // undefined = ainda carregando; null = não existe (ou não é sua)
   if (
     currentUser === undefined ||
@@ -160,17 +119,7 @@ export default function ApplicationDetailsPage() {
             <p>Solicitação para o(a) {pet.name}</p>
           </div>
 
-          <Badge
-            className={
-              application.status === "pendente"
-                ? "bg-yellow-100 text-yellow-800"
-                : application.status === "aceita"
-                  ? "bg-green-100 text-green-800"
-                  : "bg-red-100 text-red-800"
-            }
-          >
-            {application.status}
-          </Badge>
+          <ApplicationStatusBadge status={application.status} />
         </div>
       </div>
 
@@ -285,7 +234,11 @@ export default function ApplicationDetailsPage() {
           {/* Applicant info */}
           <Card>
             <CardHeader>
-              <CardTitle>Informações do solicitante</CardTitle>
+              <CardTitle>
+                {applicantContact
+                  ? "Dados do adotante"
+                  : "Informações do solicitante"}
+              </CardTitle>
             </CardHeader>
 
             <CardContent className="space-y-4">
@@ -314,6 +267,9 @@ export default function ApplicationDetailsPage() {
                 {/* contato: só para o doador, depois de aprovar */}
                 {applicantContact ? (
                   <>
+                    <p className="text-sm font-medium text-green-700">
+                      Entre em contato com o adotante:
+                    </p>
                     <div className="flex items-center space-x-2 text-sm">
                       <Mail className="size-4" />
                       <span>{applicantContact.email}</span>
@@ -351,44 +307,11 @@ export default function ApplicationDetailsPage() {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Status da solicitação</CardTitle>
-            </CardHeader>
-
-            <CardContent className="space-y-4">
-              <div className="flex items-center space-x-2">
-                <Calendar className="size-4 text-gray-500" />
-                <span className="text-sm text-gray-600">
-                  Pedido em{" "}
-                  {new Date(application.createdAt).toLocaleDateString()}
-                </span>
-              </div>
-
-              {isOwner && application.status === "pendente" && (
-                <div className="space-y-3">
-                  <Button
-                    onClick={() => handleStatusUpdate("aceita")}
-                    disabled={isUpdating}
-                    className="w-full bg-green-500 hover:bg-green-600"
-                  >
-                    <Check className="mr-2 size-4" />
-                    Aceitar
-                  </Button>
-
-                  <Button
-                    variant="destructive"
-                    onClick={() => handleStatusUpdate("rejeitada")}
-                    disabled={isUpdating}
-                    className="w-full"
-                  >
-                    <X className="mr-2 size-4" />
-                    Rejeitar
-                  </Button>
-                </div>
-              )}
-            </CardContent>
-          </Card>
+          <ApplicationStatusPanel
+            application={application}
+            pet={pet}
+            isOwner={isOwner}
+          />
         </div>
       </div>
     </div>

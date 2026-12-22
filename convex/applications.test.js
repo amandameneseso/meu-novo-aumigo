@@ -409,26 +409,6 @@ describe("contato do adotante", () => {
   });
 });
 
-describe("updateApplicationStatus (temporário, até a parte 3)", () => {
-  test("aceita = aprovar, rejeitada = rejeitar", async () => {
-    const { t, ana, bia, carla, petId } = await seed();
-    const biaApp = await apply(bia, petId);
-    const carlaApp = await apply(carla, petId);
-
-    await ana.as.mutation(api.applications.updateApplicationStatus, {
-      id: biaApp,
-      status: "aceita",
-    });
-    await ana.as.mutation(api.applications.updateApplicationStatus, {
-      id: carlaApp,
-      status: "rejeitada",
-    });
-
-    expect((await state(t, biaApp, petId)).app.status).toBe("aprovada");
-    expect((await state(t, carlaApp, petId)).app.status).toBe("rejeitada");
-  });
-});
-
 describe("leitura das solicitações", () => {
   test("só o solicitante e o dono veem a solicitação", async () => {
     const { ana, bia, carla, petId } = await seed();

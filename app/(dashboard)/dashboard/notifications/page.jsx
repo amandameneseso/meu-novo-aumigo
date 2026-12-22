@@ -12,13 +12,16 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
+  Ban,
   Bell,
   PawPrint,
   MessageCircle,
   Check,
   CheckCheck,
   Eye,
+  House,
   Trash2,
+  Undo2,
   X,
 } from "lucide-react";
 import Link from "next/link";
@@ -77,10 +80,16 @@ export default function NotificationsPage() {
     switch (type) {
       case "adoption_request":
         return <PawPrint className="size-5 text-orange-500" />;
-      case "application_accepted":
+      case "application_approved":
         return <Check className="size-5 text-green-500" />;
+      case "application_completed":
+        return <House className="size-5 text-emerald-600" />;
       case "application_rejected":
         return <X className="size-5 text-red-500" />;
+      case "application_closed":
+        return <Ban className="size-5 text-gray-500" />;
+      case "application_canceled":
+        return <Undo2 className="size-5 text-orange-500" />;
       case "message": // legado: notificações antigas do chat removido
         return <MessageCircle className="size-5 text-blue-500" />;
       default:
@@ -98,10 +107,15 @@ export default function NotificationsPage() {
   };
 
   const getNotificationAction = (notification) => {
+    // avisos sem solicitação (ex.: a conta da outra pessoa foi excluída)
+    if (!notification.relatedId) return null;
     switch (notification.type) {
       case "adoption_request":
-      case "application_accepted":
+      case "application_approved":
+      case "application_completed":
       case "application_rejected":
+      case "application_closed":
+      case "application_canceled":
         // relatedId é o id da solicitação nesses tipos
         return (
           <Link

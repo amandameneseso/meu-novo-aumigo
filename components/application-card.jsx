@@ -2,16 +2,11 @@ import React from "react";
 import { Card, CardContent } from "./ui/card";
 import { Avatar, AvatarFallback } from "./ui/avatar";
 import { Calendar, Eye, User } from "lucide-react";
-import { Badge } from "./ui/badge";
+import ApplicationStatusBadge from "./application-status-badge";
 import Link from "next/link";
 import { Button } from "./ui/button";
 
-export default function ApplicationCard({
-  application,
-  type,
-  getStatusIcon,
-  getStatusColor,
-}) {
+export default function ApplicationCard({ application, type }) {
   return (
     <Card>
       <CardContent className="p-6">
@@ -26,9 +21,7 @@ export default function ApplicationCard({
 
               <div>
                 <h3 className="text-lg font-semibold">
-                  {type === "sent"
-                    ? "Sua solicitação"
-                    : "Solicitação recebida"}
+                  {type === "sent" ? "Sua solicitação" : "Solicitação recebida"}
                 </h3>
                 <p className="text-sm">
                   {type === "sent"
@@ -46,12 +39,7 @@ export default function ApplicationCard({
                 </span>
               </div>
 
-              <div className="flex items-center gap-2">
-                {getStatusIcon(application.status)}
-                <Badge className={getStatusColor(application.status)}>
-                  {application.status}
-                </Badge>
-              </div>
+              <ApplicationStatusBadge status={application.status} />
             </div>
 
             <p className="mb-4 text-sm text-gray-700">

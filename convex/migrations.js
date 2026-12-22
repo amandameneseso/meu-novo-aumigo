@@ -18,9 +18,9 @@ const PET_FIXES = {
 
 const STATUS_FIXES = {
   pending: "pendente",
-  aprovado: "aceita",
-  approved: "aceita",
-  accepted: "aceita",
+  aprovado: "concluida",
+  approved: "concluida",
+  accepted: "concluida",
   rejected: "rejeitada",
 };
 

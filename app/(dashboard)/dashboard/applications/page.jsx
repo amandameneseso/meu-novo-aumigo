@@ -12,17 +12,10 @@ import {
   SelectItem,
   SelectTrigger,
 } from "@/components/ui/select";
+import { APPLICATION_STATUS } from "@/components/application-status-badge";
 import LoadingSpinner from "@/components/loading-spinner";
 import Link from "next/link";
-import {
-  Calendar,
-  Search,
-  Filter,
-  PawPrint,
-  Clock,
-  Check,
-  X,
-} from "lucide-react";
+import { Calendar, Search, Filter, PawPrint } from "lucide-react";
 import ApplicationCard from "@/components/application-card";
 
 export default function ApplicationsPage() {
@@ -43,32 +36,6 @@ export default function ApplicationsPage() {
   if (!currentUser) {
     return <LoadingSpinner />;
   }
-
-  const getStatusIcon = (status) => {
-    switch (status) {
-      case "pendente":
-        return <Clock className="size-4 text-yellow-500" />;
-      case "aceita":
-        return <Check className="size-4 text-green-500" />;
-      case "rejeitada":
-        return <X className="size-4 text-red-500" />;
-      default:
-        return <Clock className="size-4 text-gray-500" />;
-    }
-  };
-
-  const getStatusColor = (status) => {
-    switch (status) {
-      case "pendente":
-        return "bg-yellow-100 text-yellow-800 border-yellow-200";
-      case "aceita":
-        return "bg-green-100 text-green-800 border-green-200";
-      case "rejeitada":
-        return "bg-red-100 text-red-800 border-red-200";
-      default:
-        return "bg-gray-100 text-gray-800 border-gray-200";
-    }
-  };
 
   const filterApplications = (applications) => {
     if (!applications) return [];
@@ -145,9 +112,11 @@ export default function ApplicationsPage() {
 
                 <SelectContent>
                   <SelectItem value="all">Todos</SelectItem>
-                  <SelectItem value="pendente">Pendente</SelectItem>
-                  <SelectItem value="aceita">Aceita</SelectItem>
-                  <SelectItem value="rejeitada">Rejeitada</SelectItem>
+                  {Object.entries(APPLICATION_STATUS).map(([value, meta]) => (
+                    <SelectItem key={value} value={value}>
+                      {meta.label}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
@@ -163,8 +132,6 @@ export default function ApplicationsPage() {
                 key={application._id}
                 application={application}
                 type="sent"
-                getStatusIcon={() => getStatusIcon(application.status)}
-                getStatusColor={() => getStatusColor(application.status)}
               />
             ))
           ) : (
@@ -175,7 +142,8 @@ export default function ApplicationsPage() {
                   Ainda não há solicitações.
                 </h3>
                 <p className="mb-4">
-                  Comece a navegar pelos animais de estimação e envie seu primeiro pedido de adoção.
+                  Comece a navegar pelos animais de estimação e envie seu
+                  primeiro pedido de adoção.
                 </p>
 
                 <Link href="/dashboard/discover">
@@ -190,8 +158,6 @@ export default function ApplicationsPage() {
               key={application._id}
               application={application}
               type="received"
-              getStatusIcon={() => getStatusIcon(application.status)}
-              getStatusColor={() => getStatusColor(application.status)}
             />
           ))
         ) : (
@@ -202,7 +168,8 @@ export default function ApplicationsPage() {
                 Você ainda não recebeu solicitações.
               </h3>
               <p className="mb-4">
-                Quando alguém enviar uma solicitação para adotar seu pet, ela aparecerá aqui.
+                Quando alguém enviar uma solicitação para adotar seu pet, ela
+                aparecerá aqui.
               </p>
 
               <Link href="/dashboard/discover">

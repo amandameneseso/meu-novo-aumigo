@@ -344,22 +344,6 @@ export const cancelApplication = mutation({
   },
 });
 
-// TEMPORÁRIO: as telas atuais ainda chamam esta função. Sai na parte 3,
-// quando a página da solicitação passar a usar as ações acima.
-export const updateApplicationStatus = mutation({
-  args: {
-    id: v.id("adoptionApplications"),
-    status: v.union(v.literal("aceita"), v.literal("rejeitada")),
-  },
-  handler: async (ctx, args) => {
-    if (args.status === "aceita") {
-      await approve(ctx, args.id);
-    } else {
-      await reject(ctx, args.id);
-    }
-  },
-});
-
 // Solicitação mais recente do usuário logado para um pet (ou null).
 export const getApplicationByPetAndApplicant = query({
   args: {
