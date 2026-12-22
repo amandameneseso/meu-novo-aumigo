@@ -9,9 +9,11 @@ const DELETE_FILES_URL = "https://api.uploadthing.com/v6/deleteFiles";
 // apiKey), o mesmo token do site. Configurar no Convex:
 //   npx convex env set UPLOADTHING_TOKEN <token>   (e com --prod)
 function readApiKey(token) {
-  if (!token) return null;
+  // aceita o valor copiado com aspas em volta (como no .env.local)
+  const clean = token?.trim().replace(/^['"]|['"]$/g, "");
+  if (!clean) return null;
   try {
-    return JSON.parse(atob(token)).apiKey ?? null;
+    return JSON.parse(atob(clean)).apiKey ?? null;
   } catch {
     return null;
   }

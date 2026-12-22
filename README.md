@@ -103,7 +103,7 @@ ser definidas no próprio deployment:
 ```bash
 npx convex env set CLERK_JWT_ISSUER_DOMAIN https://seu-app.clerk.accounts.dev
 # lê o token do .env.local sem mostrá-lo na tela
-npx convex env set UPLOADTHING_TOKEN "$(grep '^UPLOADTHING_TOKEN=' .env.local | cut -d= -f2- | tr -d '\r"')"
+npx convex env set UPLOADTHING_TOKEN "$(grep '^UPLOADTHING_TOKEN=' .env.local | cut -d= -f2- | tr -d '\r"'"'")"
 ```
 
 No Clerk, ative a integração com o Convex (Clerk Dashboard → Integrations →
@@ -125,5 +125,5 @@ Produção e desenvolvimento usam deployments do Convex separados.
 
   ```bash
   npx convex env set CLERK_JWT_ISSUER_DOMAIN https://seu-app.clerk.accounts.dev --prod
-  npx convex env set UPLOADTHING_TOKEN "$(grep '^UPLOADTHING_TOKEN=' .env.local | cut -d= -f2- | tr -d '\r"')" --prod
+  npx convex env set UPLOADTHING_TOKEN "$(grep '^UPLOADTHING_TOKEN=' .env.local | cut -d= -f2- | tr -d '\r"'"'")" --prod
   ```

@@ -133,6 +133,18 @@ describe("fotos apagadas do UploadThing", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  test("aceita o token com aspas em volta, como no .env.local", async () => {
+    vi.stubEnv("UPLOADTHING_TOKEN", `'${FAKE_TOKEN}'`);
+    const t = setupTest();
+    const ana = await createUser(t, "ana");
+    const id = await ana.as.mutation(api.pets.createPet, validPet());
+
+    await ana.as.mutation(api.pets.deletePet, { id });
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+
+    expect(deletedKeys()).toEqual(["foto.jpg"]);
+  });
+
   test("sem UPLOADTHING_TOKEN no Convex, não chama o UploadThing", async () => {
     vi.stubEnv("UPLOADTHING_TOKEN", "");
     const t = setupTest();
