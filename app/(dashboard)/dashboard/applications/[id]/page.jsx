@@ -30,9 +30,17 @@ export default function ApplicationDetailsPage() {
     api.pets.getPetById,
     application?.petId ? { id: application.petId } : "skip",
   );
-  const applicant = useQuery(
+  // A outra pessoa da solicitação: o doador vê o adotante e o adotante vê o
+  // doador (só o perfil público; o contato vem de getApplicantContact).
+  const otherPersonId =
+    application && currentUser
+      ? application.ownerId === currentUser._id
+        ? application.applicantId
+        : application.ownerId
+      : null;
+  const person = useQuery(
     api.users.getUserById,
-    application?.applicantId ? { id: application.applicantId } : "skip",
+    otherPersonId ? { id: otherPersonId } : "skip",
   );
   // null quando não é o doador ou a solicitação não está aprovada
   const applicantContact = useQuery(
@@ -43,12 +51,12 @@ export default function ApplicationDetailsPage() {
   if (
     currentUser === undefined ||
     application === undefined ||
-    (application && (pet === undefined || applicant === undefined))
+    (application && (pet === undefined || person === undefined))
   ) {
     return <LoadingSpinner />;
   }
 
-  if (!currentUser || !application || !pet || !applicant) {
+  if (!currentUser || !application || !pet || !person) {
     const message = !application
       ? "Esta solicitação não existe mais ou você não tem acesso a ela."
       : !pet
@@ -249,9 +257,11 @@ export default function ApplicationDetailsPage() {
           <Card>
             <CardHeader>
               <CardTitle>
-                {applicantContact
-                  ? "Dados do adotante"
-                  : "Informações do solicitante"}
+                {!isOwner
+                  ? "Doador"
+                  : applicantContact
+                    ? "Dados do adotante"
+                    : "Informações do solicitante"}
               </CardTitle>
             </CardHeader>
 
@@ -259,7 +269,7 @@ export default function ApplicationDetailsPage() {
               <div className="flex items-center space-x-3">
                 <Avatar className="size-12">
                   <AvatarImage
-                    src={applicant.profileImage}
+                    src={person.profileImage}
                     className="object-cover"
                   />
                   <AvatarFallback>
@@ -268,13 +278,13 @@ export default function ApplicationDetailsPage() {
                 </Avatar>
 
                 <div>
-                  <p className="font-medium">{applicant.name}</p>
-                  <p className="text-sm">{applicant.location}</p>
+                  <p className="font-medium">{person.name}</p>
+                  <p className="text-sm">{person.location}</p>
                 </div>
               </div>
 
-              {applicant.bio && (
-                <p className="text-sm text-gray-700">{applicant.bio}</p>
+              {person.bio && (
+                <p className="text-sm text-gray-700">{person.bio}</p>
               )}
 
               <div className="space-y-2 text-gray-600">
@@ -305,15 +315,15 @@ export default function ApplicationDetailsPage() {
                   )
                 )}
 
-                {applicant.location && (
+                {person.location && (
                   <div className="flex items-center space-x-2 text-sm">
                     <MapPin className="size-4" />
-                    <span>{applicant.location}</span>
+                    <span>{person.location}</span>
                   </div>
                 )}
               </div>
 
-              <Link href={`/dashboard/users/${applicant._id}`}>
+              <Link href={`/dashboard/users/${person._id}`}>
                 <Button variant="outline" className="w-full">
                   Ver perfil
                 </Button>
