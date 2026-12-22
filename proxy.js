@@ -1,11 +1,16 @@
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
+import { PUBLIC_DASHBOARD_ROUTES } from "./lib/public-routes";
 
 const isPublicRoute = createRouteMatcher([
   "/sign-in(.*)",
   "/sign-up(.*)",
   "/",
   "/api/uploadthing",
+  "/robots.txt",
+  "/sitemap.xml",
+  // lista e página dos pets e perfil do doador (ver lib/public-routes.js)
+  ...PUBLIC_DASHBOARD_ROUTES,
 ]);
 
 export default clerkMiddleware(async (auth, req) => {

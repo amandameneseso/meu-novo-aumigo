@@ -83,7 +83,8 @@ export default function DiscoverPage() {
   const activeFiltersCount =
     Object.values(filters).filter(Boolean).length + (searchTerm ? 1 : 0);
 
-  if (!currentUser) {
+  // currentUser null = visitante sem login (a página é pública)
+  if (currentUser === undefined) {
     return <LoadingSpinner />;
   }
 
@@ -367,7 +368,7 @@ export default function DiscoverPage() {
                   <PetCard
                     key={pet._id}
                     pet={pet}
-                    currentUserId={currentUser._id}
+                    currentUserId={currentUser?._id}
                   />
                 ))}
               </div>

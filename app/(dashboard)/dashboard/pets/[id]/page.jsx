@@ -32,6 +32,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
+import { signInHref } from "@/lib/public-routes";
 
 export default function Pet() {
   const { id } = useParams();
@@ -54,12 +55,13 @@ export default function Pet() {
       : "skip",
   );
 
-  // undefined = ainda carregando; null = o pet não existe mais
+  // undefined = ainda carregando; null = o pet não existe mais.
+  // currentUser null = visitante sem login (a página é pública)
   if (pet === undefined || currentUser === undefined) {
     return <LoadingSpinner />;
   }
 
-  if (!pet || !currentUser) {
+  if (!pet) {
     return (
       <div className="mx-auto max-w-xl p-6">
         <Card>
@@ -79,7 +81,8 @@ export default function Pet() {
     );
   }
 
-  const isOwner = pet.ownerId === currentUser._id;
+  const isOwner = !!currentUser && pet.ownerId === currentUser._id;
+  const adoptHref = `/dashboard/pets/${pet._id}/adopt`;
 
   const getActionButton = () => {
     if (isOwner) {
@@ -118,8 +121,21 @@ export default function Pet() {
     if (pet.adoptionState === "em_processo")
       return disabled("Em processo de adoção");
     if (!pet.isAvailable) return disabled("Indisponível para adoção");
+    // visitante: entra (ou cria a conta) e volta direto para o formulário
+    if (!currentUser) {
+      return (
+        <div className="w-full space-y-2 text-center">
+          <Link href={signInHref(adoptHref)}>
+            <Button className="w-full">Entrar para adotar</Button>
+          </Link>
+          <p className="text-sm text-gray-500">
+            Para enviar a solicitação, você precisa de uma conta.
+          </p>
+        </div>
+      );
+    }
     return (
-      <Link href={`/dashboard/pets/${pet._id}/adopt`}>
+      <Link href={adoptHref}>
         <Button className="w-full">Começar adoção</Button>
       </Link>
     );

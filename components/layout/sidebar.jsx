@@ -18,6 +18,20 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+// visitantes (sem login) só veem as páginas públicas
+const guestLinks = [
+  {
+    name: "Início",
+    href: "/",
+    icon: Home,
+  },
+  {
+    name: "Adotar",
+    href: "/dashboard/discover",
+    icon: Search,
+  },
+];
+
 const links = [
   {
     name: "Feed",
@@ -56,8 +70,9 @@ const links = [
   },
 ];
 
-export default function Sidebar({ isOpen, onClose }) {
+export default function Sidebar({ isOpen, onClose, isSignedIn = true }) {
   const pathname = usePathname();
+  const visibleLinks = isSignedIn ? links : guestLinks;
 
   return (
     <>
@@ -77,9 +92,9 @@ export default function Sidebar({ isOpen, onClose }) {
         )}
       >
         <div className="flex h-16 items-center justify-between border-b border-gray-200 px-6">
-          <Link href="/dashboard">
+          <Link href={isSignedIn ? "/dashboard" : "/"}>
             <div className="flex items-center space-x-2">
-              <PawPrint className="size-8 text-orange-500 mr-4" />
+              <PawPrint className="mr-4 size-8 text-orange-500" />
               <span className="text-l font-bold">Caramelos Carentes</span>
             </div>
           </Link>
@@ -96,7 +111,7 @@ export default function Sidebar({ isOpen, onClose }) {
         <ScrollArea className="flex-1">
           <div className="px-3 py-4">
             <nav className="space-y-2">
-              {links.map((item) => (
+              {visibleLinks.map((item) => (
                 <Link key={item.name} href={item.href}>
                   <Button
                     variant={item.href === pathname ? "default" : "ghost"}

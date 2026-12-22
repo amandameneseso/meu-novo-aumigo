@@ -37,11 +37,33 @@ export default function UserProfilePage() {
     id ? { ownerId: id } : "skip",
   );
 
-  if (!currentUser || !profileUser) {
+  // undefined = ainda carregando; null = perfil não existe (ou visitante,
+  // no caso do currentUser: a página é pública)
+  if (currentUser === undefined || profileUser === undefined) {
     return <LoadingSpinner />;
   }
 
-  const isOwnProfile = currentUser._id === profileUser._id;
+  if (!profileUser) {
+    return (
+      <div className="mx-auto max-w-xl p-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>Perfil indisponível</CardTitle>
+            <CardDescription>
+              Esta conta não existe mais no site.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button asChild>
+              <Link href="/dashboard/discover">Ver pets para adoção</Link>
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  const isOwnProfile = !!currentUser && currentUser._id === profileUser._id;
   const availablePets = userPets?.filter((pet) => pet.isAvailable);
 
   const experienceLabels = {
@@ -176,7 +198,7 @@ export default function UserProfilePage() {
                     <PetCard
                       key={pet._id}
                       pet={pet}
-                      currentUserId={currentUser._id}
+                      currentUserId={currentUser?._id}
                     />
                   ))}
                 </div>

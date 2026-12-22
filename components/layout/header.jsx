@@ -16,11 +16,17 @@ import { useUser, SignOutButton } from "@clerk/nextjs";
 import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { signInHref, signUpHref } from "@/lib/public-routes";
 
-export default function Header({ onMenuClick }) {
+export default function Header({ onMenuClick, isSignedIn = true }) {
   const { user } = useUser();
+  const pathname = usePathname();
 
-  const currentUser = useQuery(api.users.getCurrentUser);
+  const currentUser = useQuery(
+    api.users.getCurrentUser,
+    isSignedIn ? {} : "skip",
+  );
   const unreadCount = useQuery(
     api.notifications.getUnreadCount,
     currentUser ? {} : "skip",
@@ -40,75 +46,94 @@ export default function Header({ onMenuClick }) {
 
         <div className="flex-1"></div>
 
-        <div className="flex items-center space-x-4">
-          {/* Notificações */}
-          <Link href="/dashboard/notifications">
-            <Button variant="ghost" size="sm" className="relative">
-              <Bell className="size-5" />
-              {unreadCount > 0 && (
-                <Badge
-                  variant="destructive"
-                  className="absolute -top-2 -right-2 flex h-5 min-w-5 items-center justify-center px-1 text-xs"
-                >
-                  {unreadCount > 99 ? "99+" : unreadCount}
-                </Badge>
-              )}
+        {/* visitante: entrar ou criar conta e voltar para esta página */}
+        {!isSignedIn && (
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" size="sm" asChild>
+              <Link href={signInHref(pathname)}>Entrar</Link>
             </Button>
-          </Link>
+            <Button size="sm" asChild>
+              <Link href={signUpHref(pathname)}>Criar conta</Link>
+            </Button>
+          </div>
+        )}
 
-          {/* Menu usuário */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="relative size-8 rounded-full">
-                <Avatar className="size-8">
-                  <AvatarImage
-                    src={user?.imageUrl || ""}
-                    alt={user?.fullName || "User"}
-                  />
-                  <AvatarFallback>{user?.firstName?.[0] || "U"}</AvatarFallback>
-                </Avatar>
+        {isSignedIn && (
+          <div className="flex items-center space-x-4">
+            {/* Notificações */}
+            <Link href="/dashboard/notifications">
+              <Button variant="ghost" size="sm" className="relative">
+                <Bell className="size-5" />
+                {unreadCount > 0 && (
+                  <Badge
+                    variant="destructive"
+                    className="absolute -top-2 -right-2 flex h-5 min-w-5 items-center justify-center px-1 text-xs"
+                  >
+                    {unreadCount > 99 ? "99+" : unreadCount}
+                  </Badge>
+                )}
               </Button>
-            </DropdownMenuTrigger>
+            </Link>
 
-            <DropdownMenuContent className="w-56" align="end">
-              <DropdownMenuLabel className="font-normal">
-                <div className="flex flex-col space-y-1">
-                  <p className="text-sm leading-none font-medium">
-                    {user?.fullName || `${user?.firstName} ${user?.lastName}`}
-                  </p>
-                  <p className="text-muted-foreground text-xs leading-none">
-                    {user?.emailAddresses[0]?.emailAddress}
-                  </p>
-                </div>
-              </DropdownMenuLabel>
+            {/* Menu usuário */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  className="relative size-8 rounded-full"
+                >
+                  <Avatar className="size-8">
+                    <AvatarImage
+                      src={user?.imageUrl || ""}
+                      alt={user?.fullName || "User"}
+                    />
+                    <AvatarFallback>
+                      {user?.firstName?.[0] || "U"}
+                    </AvatarFallback>
+                  </Avatar>
+                </Button>
+              </DropdownMenuTrigger>
 
-              <DropdownMenuSeparator />
+              <DropdownMenuContent className="w-56" align="end">
+                <DropdownMenuLabel className="font-normal">
+                  <div className="flex flex-col space-y-1">
+                    <p className="text-sm leading-none font-medium">
+                      {user?.fullName || `${user?.firstName} ${user?.lastName}`}
+                    </p>
+                    <p className="text-muted-foreground text-xs leading-none">
+                      {user?.emailAddresses[0]?.emailAddress}
+                    </p>
+                  </div>
+                </DropdownMenuLabel>
 
-              <Link href="/dashboard/profile">
-                <DropdownMenuItem>
-                  <User className="mr-2 size-4" />
-                  <span>Perfil</span>
-                </DropdownMenuItem>
-              </Link>
+                <DropdownMenuSeparator />
 
-              <Link href="/dashboard/settings">
-                <DropdownMenuItem>
-                  <Settings className="mr-2 size-4" />
-                  <span>Configurações</span>
-                </DropdownMenuItem>
-              </Link>
+                <Link href="/dashboard/profile">
+                  <DropdownMenuItem>
+                    <User className="mr-2 size-4" />
+                    <span>Perfil</span>
+                  </DropdownMenuItem>
+                </Link>
 
-              <DropdownMenuSeparator />
+                <Link href="/dashboard/settings">
+                  <DropdownMenuItem>
+                    <Settings className="mr-2 size-4" />
+                    <span>Configurações</span>
+                  </DropdownMenuItem>
+                </Link>
 
-              <SignOutButton>
-                <DropdownMenuItem>
-                  <LogOut className="mr-2 size-4" />
-                  <span>Sair</span>
-                </DropdownMenuItem>
-              </SignOutButton>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
+                <DropdownMenuSeparator />
+
+                <SignOutButton>
+                  <DropdownMenuItem>
+                    <LogOut className="mr-2 size-4" />
+                    <span>Sair</span>
+                  </DropdownMenuItem>
+                </SignOutButton>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        )}
       </div>
     </header>
   );
