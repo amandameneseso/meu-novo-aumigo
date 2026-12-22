@@ -3,7 +3,8 @@ import { mutation, query } from "./_generated/server";
 import { getCurrentUserOrNull, requireIdentity, requireUser } from "./lib/auth";
 
 import { preferences as preferencesValidator } from "./lib/validators";
-import { deleteNotificationsAbout } from "./lib/notifications";
+import { deleteNotificationsAbout, notifyUser } from "./lib/notifications";
+import { OPEN_STATUSES, closedMessage, releasePet } from "./lib/adoption";
 
 // Cria (ou retorna) o registro do usuário logado. O clerkId vem do token,
 // nunca do cliente, então ninguém consegue criar um perfil em nome de outro.
@@ -123,16 +124,6 @@ export const deleteUser = mutation({
     const user = await requireUser(ctx);
     const userId = user._id;
 
-    // deletar pets do usuário
-    const userPets = await ctx.db
-      .query("pets")
-      .withIndex("by_owner", (q) => q.eq("ownerId", userId))
-      .collect();
-
-    for (const pet of userPets) {
-      await ctx.db.delete(pet._id);
-    }
-
     // deletar solicitações feitas pelo usuário
     const userApplications = await ctx.db
       .query("adoptionApplications")
@@ -140,6 +131,17 @@ export const deleteUser = mutation({
       .collect();
 
     for (const application of userApplications) {
+      // adoção aprovada em andamento: o pet do doador volta a ficar disponível
+      if (application.status === "aprovada") {
+        await releasePet(ctx, application.petId);
+        const pet = await ctx.db.get(application.petId);
+        await notifyUser(ctx, {
+          userId: application.ownerId,
+          type: "application_canceled",
+          title: "Solicitação cancelada",
+          message: `${user.name} excluiu a conta e desistiu da adoção de ${pet?.name ?? "o pet"}. O pet voltou a ficar disponível.`,
+        });
+      }
       await deleteNotificationsAbout(ctx, application._id);
       await ctx.db.delete(application._id);
     }
@@ -151,8 +153,28 @@ export const deleteUser = mutation({
       .collect();
 
     for (const application of ownerApplications) {
+      // quem ainda esperava resposta é avisado (sem link: a solicitação some)
+      if (OPEN_STATUSES.includes(application.status)) {
+        const pet = await ctx.db.get(application.petId);
+        await notifyUser(ctx, {
+          userId: application.applicantId,
+          type: "application_closed",
+          title: "Solicitação encerrada",
+          message: closedMessage("pet_removido", pet?.name ?? "O pet"),
+        });
+      }
       await deleteNotificationsAbout(ctx, application._id);
       await ctx.db.delete(application._id);
+    }
+
+    // deletar pets do usuário (depois das solicitações, que usam o nome do pet)
+    const userPets = await ctx.db
+      .query("pets")
+      .withIndex("by_owner", (q) => q.eq("ownerId", userId))
+      .collect();
+
+    for (const pet of userPets) {
+      await ctx.db.delete(pet._id);
     }
 
     // deletar mensagens enviadas

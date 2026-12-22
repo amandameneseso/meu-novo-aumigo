@@ -2,6 +2,12 @@ import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { getCurrentUserOrNull, requireOwner, requireUser } from "./lib/auth";
 import { notifyUser } from "./lib/notifications";
+import {
+  OPEN_STATUSES,
+  closeApplication,
+  closeOpenApplicationsForPet,
+  releasePet,
+} from "./lib/adoption";
 import { applicationData } from "./lib/validators";
 
 // Envia uma solicitação de adoção. O solicitante é quem está logado e o
@@ -29,7 +35,14 @@ export const createApplication = mutation({
       .query("adoptionApplications")
       .withIndex("by_pet", (q) => q.eq("petId", pet._id))
       .collect();
-    if (petApplications.some((app) => app.applicantId === user._id)) {
+    // Pode enviar de novo só se a anterior foi cancelada ou encerrada.
+    const blocking = petApplications.some(
+      (app) =>
+        app.applicantId === user._id &&
+        app.status !== "cancelada" &&
+        app.status !== "encerrada",
+    );
+    if (blocking) {
       throw new ConvexError("Você já enviou uma solicitação para este pet");
     }
 
@@ -106,82 +119,228 @@ export const getApplicationsByOwner = query({
   },
 });
 
-// Aceitar ou rejeitar: só o dono do pet, e só enquanto estiver pendente.
+// ---------------------------------------------------------------------------
+// Ações do processo de adoção. Cada uma confere quem pode agir e em qual
+// status. O fluxo:
+//   pendente -> aprovada -> concluida
+//   pendente -> rejeitada            (doador)
+//   pendente/aprovada -> cancelada   (adotante)
+//   aprovada -> encerrada            (doador: "a adoção não deu certo")
+// ---------------------------------------------------------------------------
+
+const MAX_REASON_LENGTH = 500;
+
+// Carrega a solicitação exigindo que o usuário logado seja o doador.
+async function requirePetOwner(ctx, id) {
+  const { user, doc } = await requireOwner(ctx, await ctx.db.get(id));
+  return { user, application: doc };
+}
+
+function requireStatus(application, status, message) {
+  if (application.status !== status) {
+    throw new ConvexError(message);
+  }
+}
+
+async function getPetName(ctx, petId) {
+  return (await ctx.db.get(petId))?.name ?? "o pet";
+}
+
+async function approve(ctx, id) {
+  const { application } = await requirePetOwner(ctx, id);
+  requireStatus(application, "pendente", "Esta solicitação já foi respondida");
+
+  const pet = await ctx.db.get(application.petId);
+  if (!pet) {
+    throw new ConvexError("Pet não encontrado");
+  }
+  if (pet.adoptionState === "em_processo") {
+    throw new ConvexError("Este pet já tem uma solicitação aprovada");
+  }
+  if (pet.adoptionState === "adotado") {
+    throw new ConvexError("Este pet já foi adotado");
+  }
+
+  const now = Date.now();
+  await ctx.db.patch(application._id, { status: "aprovada", updatedAt: now });
+  // Sai das buscas e não recebe novas solicitações. As outras pendentes
+  // ficam em espera: só são encerradas quando a adoção for confirmada.
+  await ctx.db.patch(pet._id, {
+    isAvailable: false,
+    adoptionState: "em_processo",
+    updatedAt: now,
+  });
+
+  await notifyUser(ctx, {
+    userId: application.applicantId,
+    type: "application_approved",
+    title: "Solicitação aprovada",
+    message: `Sua solicitação para ${pet.name} foi aprovada! O doador vai entrar em contato com você.`,
+    relatedId: application._id,
+  });
+}
+
+async function reject(ctx, id, reason) {
+  const { application } = await requirePetOwner(ctx, id);
+  requireStatus(application, "pendente", "Esta solicitação já foi respondida");
+
+  const rejectionReason = reason?.trim() || undefined;
+  if (rejectionReason && rejectionReason.length > MAX_REASON_LENGTH) {
+    throw new ConvexError(
+      `O motivo pode ter no máximo ${MAX_REASON_LENGTH} caracteres`,
+    );
+  }
+
+  await ctx.db.patch(application._id, {
+    status: "rejeitada",
+    rejectionReason,
+    updatedAt: Date.now(),
+  });
+
+  const petName = await getPetName(ctx, application.petId);
+  await notifyUser(ctx, {
+    userId: application.applicantId,
+    type: "application_rejected",
+    title: "Solicitação rejeitada",
+    message: rejectionReason
+      ? `Sua solicitação para ${petName} não foi aprovada. Motivo: ${rejectionReason}`
+      : `Sua solicitação para ${petName} não foi aprovada.`,
+    relatedId: application._id,
+  });
+}
+
+// Aprovar: o doador vai entrar em contato com o adotante.
+export const approveApplication = mutation({
+  args: { id: v.id("adoptionApplications") },
+  handler: async (ctx, args) => {
+    await approve(ctx, args.id);
+  },
+});
+
+// Rejeitar, com um motivo opcional que o adotante vê.
+export const rejectApplication = mutation({
+  args: {
+    id: v.id("adoptionApplications"),
+    reason: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    await reject(ctx, args.id, args.reason);
+  },
+});
+
+// Confirmar a adoção: o pet foi adotado e as outras solicitações são encerradas.
+export const completeAdoption = mutation({
+  args: { id: v.id("adoptionApplications") },
+  handler: async (ctx, args) => {
+    const { application } = await requirePetOwner(ctx, args.id);
+    requireStatus(
+      application,
+      "aprovada",
+      "Só é possível confirmar uma solicitação aprovada",
+    );
+
+    const pet = await ctx.db.get(application.petId);
+    if (!pet) {
+      throw new ConvexError("Pet não encontrado");
+    }
+
+    const now = Date.now();
+    await ctx.db.patch(application._id, {
+      status: "concluida",
+      updatedAt: now,
+    });
+    await ctx.db.patch(pet._id, {
+      isAvailable: false,
+      adoptionState: "adotado",
+      updatedAt: now,
+    });
+    await closeOpenApplicationsForPet(
+      ctx,
+      pet,
+      "adotado_por_outro",
+      application._id,
+    );
+
+    await notifyUser(ctx, {
+      userId: application.applicantId,
+      type: "application_completed",
+      title: "Adoção concluída 🏠",
+      message: `A adoção de ${pet.name} foi confirmada. Parabéns pelo novo amigo!`,
+      relatedId: application._id,
+    });
+  },
+});
+
+// "A adoção não deu certo": encerra a aprovada e o pet volta a ficar
+// disponível. As outras pendentes continuam e podem ser aprovadas.
+export const reportAdoptionFailed = mutation({
+  args: { id: v.id("adoptionApplications") },
+  handler: async (ctx, args) => {
+    const { application } = await requirePetOwner(ctx, args.id);
+    requireStatus(
+      application,
+      "aprovada",
+      "Só é possível encerrar uma solicitação aprovada",
+    );
+
+    const petName = await getPetName(ctx, application.petId);
+    await closeApplication(ctx, application, "nao_deu_certo", petName);
+    await releasePet(ctx, application.petId);
+  },
+});
+
+// O adotante desiste, enquanto a solicitação estiver pendente ou aprovada.
+export const cancelApplication = mutation({
+  args: { id: v.id("adoptionApplications") },
+  handler: async (ctx, args) => {
+    const { user, doc: application } = await requireOwner(
+      ctx,
+      await ctx.db.get(args.id),
+      "applicantId",
+    );
+    if (!OPEN_STATUSES.includes(application.status)) {
+      throw new ConvexError("Esta solicitação não pode mais ser cancelada");
+    }
+
+    const wasApproved = application.status === "aprovada";
+    await ctx.db.patch(application._id, {
+      status: "cancelada",
+      updatedAt: Date.now(),
+    });
+    if (wasApproved) {
+      await releasePet(ctx, application.petId);
+    }
+
+    const petName = await getPetName(ctx, application.petId);
+    await notifyUser(ctx, {
+      userId: application.ownerId,
+      type: "application_canceled",
+      title: "Solicitação cancelada",
+      message: wasApproved
+        ? `${user.name} desistiu da adoção de ${petName}. O pet voltou a ficar disponível.`
+        : `${user.name} cancelou a solicitação para ${petName}.`,
+      relatedId: application._id,
+    });
+  },
+});
+
+// TEMPORÁRIO: as telas atuais ainda chamam esta função. Sai na parte 3,
+// quando a página da solicitação passar a usar as ações acima.
 export const updateApplicationStatus = mutation({
   args: {
     id: v.id("adoptionApplications"),
     status: v.union(v.literal("aceita"), v.literal("rejeitada")),
   },
   handler: async (ctx, args) => {
-    const { doc: application } = await requireOwner(
-      ctx,
-      await ctx.db.get(args.id),
-    );
-
-    if (application.status !== "pendente") {
-      throw new ConvexError("Esta solicitação já foi respondida");
-    }
-
-    const pet = await ctx.db.get(application.petId);
-    const petName = pet?.name ?? "o pet";
-
-    // Outras solicitações pendentes para o mesmo pet (recusadas se esta for
-    // aceita). Um pet só pode ter uma adoção aceita.
-    const pendingOthers = [];
     if (args.status === "aceita") {
-      for await (const other of ctx.db
-        .query("adoptionApplications")
-        .withIndex("by_pet", (q) => q.eq("petId", application.petId))) {
-        if (other._id === application._id) continue;
-        if (other.status === "aceita") {
-          throw new ConvexError("Este pet já tem uma adoção aceita");
-        }
-        if (other.status === "pendente") {
-          pendingOthers.push(other);
-        }
-      }
-    }
-
-    const now = Date.now();
-
-    await ctx.db.patch(application._id, {
-      status: args.status,
-      updatedAt: now,
-    });
-
-    await notifyUser(ctx, {
-      userId: application.applicantId,
-      type:
-        args.status === "aceita"
-          ? "application_accepted"
-          : "application_rejected",
-      title: `Solicitação ${args.status}`,
-      message: `Sua solicitação para ${petName} está ${args.status}`,
-      relatedId: application._id,
-    });
-
-    if (args.status === "aceita") {
-      // O pet foi adotado: sai das buscas e não recebe novas solicitações.
-      if (pet) {
-        await ctx.db.patch(pet._id, { isAvailable: false, updatedAt: now });
-      }
-
-      // As outras solicitações pendentes para o mesmo pet são recusadas.
-      for (const other of pendingOthers) {
-        await ctx.db.patch(other._id, { status: "rejeitada", updatedAt: now });
-        await notifyUser(ctx, {
-          userId: other.applicantId,
-          type: "application_rejected",
-          title: "Solicitação rejeitada",
-          message: `${petName} já foi adotado por outra pessoa. Sua solicitação foi encerrada.`,
-          relatedId: other._id,
-        });
-      }
+      await approve(ctx, args.id);
+    } else {
+      await reject(ctx, args.id);
     }
   },
 });
 
-// Solicitação do usuário logado para um pet específico (ou null).
+// Solicitação mais recente do usuário logado para um pet (ou null).
 export const getApplicationByPetAndApplicant = query({
   args: {
     petId: v.id("pets"),
@@ -195,6 +354,6 @@ export const getApplicationByPetAndApplicant = query({
       .withIndex("by_pet", (q) => q.eq("petId", args.petId))
       .collect();
 
-    return applications.find((app) => app.applicantId === user._id) ?? null;
+    return applications.findLast((app) => app.applicantId === user._id) ?? null;
   },
 });

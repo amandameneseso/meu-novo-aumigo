@@ -77,8 +77,290 @@ describe("createApplication", () => {
   });
 });
 
-describe("updateApplicationStatus", () => {
-  test("aceitar deixa o pet indisponível e encerra as outras pendentes", async () => {
+// Lê a solicitação e o pet direto do banco.
+const state = (t, appId, petId) =>
+  t.run(async (ctx) => ({
+    app: await ctx.db.get(appId),
+    pet: await ctx.db.get(petId),
+  }));
+
+const lastNotification = async (t, userId) =>
+  (await notificationsOf(t, userId)).at(-1);
+
+const approve = (user, id) =>
+  user.as.mutation(api.applications.approveApplication, { id });
+
+describe("aprovar", () => {
+  test("aprova, deixa o pet em processo e as outras ficam em espera", async () => {
+    const { t, ana, bia, carla, petId } = await seed();
+    const biaApp = await apply(bia, petId);
+    const carlaApp = await apply(carla, petId);
+
+    await approve(ana, biaApp);
+
+    const { app, pet } = await state(t, biaApp, petId);
+    expect(app.status).toBe("aprovada");
+    expect(pet).toMatchObject({
+      isAvailable: false,
+      adoptionState: "em_processo",
+    });
+    // a da Carla não é rejeitada: só será encerrada se a adoção for confirmada
+    expect((await state(t, carlaApp, petId)).app.status).toBe("pendente");
+    expect(await lastNotification(t, bia.id)).toMatchObject({
+      type: "application_approved",
+      relatedId: biaApp,
+    });
+    expect(await notificationsOf(t, carla.id)).toHaveLength(0);
+  });
+
+  test("só uma aprovada por vez e ninguém novo se candidata", async () => {
+    const { t, ana, bia, carla, petId } = await seed();
+    const biaApp = await apply(bia, petId);
+    const carlaApp = await apply(carla, petId);
+    await approve(ana, biaApp);
+
+    await expect(approve(ana, carlaApp)).rejects.toThrow(
+      "já tem uma solicitação aprovada",
+    );
+    const dani = await createUser(t, "dani");
+    await expect(apply(dani, petId)).rejects.toThrow("não está disponível");
+  });
+
+  test("só o dono do pet aprova ou rejeita", async () => {
+    const { bia, carla, petId } = await seed();
+    const biaApp = await apply(bia, petId);
+
+    for (const user of [bia, carla]) {
+      await expect(approve(user, biaApp)).rejects.toThrow("Sem permissão");
+      await expect(
+        user.as.mutation(api.applications.rejectApplication, { id: biaApp }),
+      ).rejects.toThrow("Sem permissão");
+    }
+  });
+});
+
+describe("rejeitar", () => {
+  test("guarda o motivo, avisa o adotante e não mexe no pet", async () => {
+    const { t, ana, bia, carla, petId } = await seed();
+    const biaApp = await apply(bia, petId);
+    const carlaApp = await apply(carla, petId);
+
+    await ana.as.mutation(api.applications.rejectApplication, {
+      id: biaApp,
+      reason: "  Procuro alguém com quintal  ",
+    });
+
+    const { app, pet } = await state(t, biaApp, petId);
+    expect(app).toMatchObject({
+      status: "rejeitada",
+      rejectionReason: "Procuro alguém com quintal",
+    });
+    expect(pet.isAvailable).toBe(true);
+    expect((await state(t, carlaApp, petId)).app.status).toBe("pendente");
+    const notif = await lastNotification(t, bia.id);
+    expect(notif.type).toBe("application_rejected");
+    expect(notif.message).toContain("Procuro alguém com quintal");
+  });
+
+  test("sem motivo, não grava o campo; motivo longo demais é recusado", async () => {
+    const { t, ana, bia, carla, petId } = await seed();
+    const biaApp = await apply(bia, petId);
+    const carlaApp = await apply(carla, petId);
+
+    await ana.as.mutation(api.applications.rejectApplication, {
+      id: biaApp,
+      reason: "   ",
+    });
+    expect((await state(t, biaApp, petId)).app.rejectionReason).toBeUndefined();
+
+    await expect(
+      ana.as.mutation(api.applications.rejectApplication, {
+        id: carlaApp,
+        reason: "x".repeat(501),
+      }),
+    ).rejects.toThrow("no máximo 500");
+  });
+
+  test("não responde duas vezes", async () => {
+    const { ana, bia, petId } = await seed();
+    const biaApp = await apply(bia, petId);
+    await ana.as.mutation(api.applications.rejectApplication, { id: biaApp });
+
+    await expect(approve(ana, biaApp)).rejects.toThrow("já foi respondida");
+  });
+});
+
+describe("confirmar adoção", () => {
+  test("conclui, marca o pet como adotado e encerra as outras", async () => {
+    const { t, ana, bia, carla, petId } = await seed();
+    const biaApp = await apply(bia, petId);
+    const carlaApp = await apply(carla, petId);
+    await approve(ana, biaApp);
+
+    await ana.as.mutation(api.applications.completeAdoption, { id: biaApp });
+
+    const { app, pet } = await state(t, biaApp, petId);
+    expect(app.status).toBe("concluida");
+    expect(pet).toMatchObject({ isAvailable: false, adoptionState: "adotado" });
+    expect((await state(t, carlaApp, petId)).app).toMatchObject({
+      status: "encerrada",
+      closedReason: "adotado_por_outro",
+    });
+    expect((await lastNotification(t, bia.id)).type).toBe(
+      "application_completed",
+    );
+    expect(await lastNotification(t, carla.id)).toMatchObject({
+      type: "application_closed",
+      relatedId: carlaApp,
+    });
+  });
+
+  test("não mexe nas que já tinham terminado (rejeitada, cancelada)", async () => {
+    const { t, ana, bia, carla, petId } = await seed();
+    const dani = await createUser(t, "dani");
+    const biaApp = await apply(bia, petId);
+    const carlaApp = await apply(carla, petId);
+    const daniApp = await apply(dani, petId);
+    await ana.as.mutation(api.applications.rejectApplication, { id: carlaApp });
+    await dani.as.mutation(api.applications.cancelApplication, { id: daniApp });
+    const carlaNotifs = (await notificationsOf(t, carla.id)).length;
+
+    await approve(ana, biaApp);
+    await ana.as.mutation(api.applications.completeAdoption, { id: biaApp });
+
+    expect((await state(t, carlaApp, petId)).app.status).toBe("rejeitada");
+    expect((await state(t, daniApp, petId)).app.status).toBe("cancelada");
+    expect(await notificationsOf(t, carla.id)).toHaveLength(carlaNotifs);
+  });
+
+  test("só confirma uma aprovada, e só o dono", async () => {
+    const { ana, bia, petId } = await seed();
+    const biaApp = await apply(bia, petId);
+
+    await expect(
+      ana.as.mutation(api.applications.completeAdoption, { id: biaApp }),
+    ).rejects.toThrow("solicitação aprovada");
+    await approve(ana, biaApp);
+    await expect(
+      bia.as.mutation(api.applications.completeAdoption, { id: biaApp }),
+    ).rejects.toThrow("Sem permissão");
+  });
+});
+
+describe("a adoção não deu certo", () => {
+  test("encerra a aprovada, reabre o pet e as pendentes continuam", async () => {
+    const { t, ana, bia, carla, petId } = await seed();
+    const biaApp = await apply(bia, petId);
+    const carlaApp = await apply(carla, petId);
+    await approve(ana, biaApp);
+
+    await ana.as.mutation(api.applications.reportAdoptionFailed, {
+      id: biaApp,
+    });
+
+    const { app, pet } = await state(t, biaApp, petId);
+    expect(app).toMatchObject({
+      status: "encerrada",
+      closedReason: "nao_deu_certo",
+    });
+    expect(pet.isAvailable).toBe(true);
+    expect(pet.adoptionState).toBeUndefined();
+    expect((await lastNotification(t, bia.id)).type).toBe("application_closed");
+    // a Carla continua na fila e pode ser aprovada agora
+    await approve(ana, carlaApp);
+    expect((await state(t, carlaApp, petId)).app.status).toBe("aprovada");
+  });
+
+  test("só vale para uma aprovada", async () => {
+    const { ana, bia, petId } = await seed();
+    const biaApp = await apply(bia, petId);
+    await expect(
+      ana.as.mutation(api.applications.reportAdoptionFailed, { id: biaApp }),
+    ).rejects.toThrow("solicitação aprovada");
+  });
+});
+
+describe("cancelar (adotante)", () => {
+  test("cancela uma pendente e avisa o doador", async () => {
+    const { t, ana, bia, petId } = await seed();
+    const biaApp = await apply(bia, petId);
+
+    await bia.as.mutation(api.applications.cancelApplication, { id: biaApp });
+
+    expect((await state(t, biaApp, petId)).app.status).toBe("cancelada");
+    expect(await lastNotification(t, ana.id)).toMatchObject({
+      type: "application_canceled",
+      relatedId: biaApp,
+    });
+  });
+
+  test("cancelar uma aprovada reabre o pet", async () => {
+    const { t, ana, bia, petId } = await seed();
+    const biaApp = await apply(bia, petId);
+    await approve(ana, biaApp);
+
+    await bia.as.mutation(api.applications.cancelApplication, { id: biaApp });
+
+    const { pet } = await state(t, biaApp, petId);
+    expect(pet.isAvailable).toBe(true);
+    expect(pet.adoptionState).toBeUndefined();
+    expect((await lastNotification(t, ana.id)).message).toContain(
+      "voltou a ficar disponível",
+    );
+  });
+
+  test("só o adotante cancela, e não depois de concluída", async () => {
+    const { ana, bia, carla, petId } = await seed();
+    const biaApp = await apply(bia, petId);
+
+    for (const user of [ana, carla]) {
+      await expect(
+        user.as.mutation(api.applications.cancelApplication, { id: biaApp }),
+      ).rejects.toThrow("Sem permissão");
+    }
+    await approve(ana, biaApp);
+    await ana.as.mutation(api.applications.completeAdoption, { id: biaApp });
+    await expect(
+      bia.as.mutation(api.applications.cancelApplication, { id: biaApp }),
+    ).rejects.toThrow("não pode mais ser cancelada");
+  });
+
+  test("depois de cancelar, pode enviar de novo; depois de rejeitada, não", async () => {
+    const { ana, bia, carla, petId } = await seed();
+    const biaApp = await apply(bia, petId);
+    await bia.as.mutation(api.applications.cancelApplication, { id: biaApp });
+    const segunda = await apply(bia, petId);
+    expect(
+      await bia.as.query(api.applications.getApplicationByPetAndApplicant, {
+        petId,
+      }),
+    ).toMatchObject({ _id: segunda, status: "pendente" });
+
+    const carlaApp = await apply(carla, petId);
+    await ana.as.mutation(api.applications.rejectApplication, { id: carlaApp });
+    await expect(apply(carla, petId)).rejects.toThrow("já enviou");
+  });
+});
+
+describe("edição do pet durante a adoção", () => {
+  test("não deixa marcar como disponível em processo ou adotado", async () => {
+    const { ana, bia, petId } = await seed();
+    const biaApp = await apply(bia, petId);
+    await approve(ana, biaApp);
+
+    const reopen = () =>
+      ana.as.mutation(api.pets.updatePet, { id: petId, isAvailable: true });
+    await expect(reopen()).rejects.toThrow("em processo de adoção");
+    // editar outros campos continua permitido
+    await ana.as.mutation(api.pets.updatePet, { id: petId, name: "Novo nome" });
+
+    await ana.as.mutation(api.applications.completeAdoption, { id: biaApp });
+    await expect(reopen()).rejects.toThrow("já foi adotado");
+  });
+});
+
+describe("updateApplicationStatus (temporário, até a parte 3)", () => {
+  test("aceita = aprovar, rejeitada = rejeitar", async () => {
     const { t, ana, bia, carla, petId } = await seed();
     const biaApp = await apply(bia, petId);
     const carlaApp = await apply(carla, petId);
@@ -87,75 +369,13 @@ describe("updateApplicationStatus", () => {
       id: biaApp,
       status: "aceita",
     });
-
-    const [pet, b, c] = await t.run(async (ctx) => [
-      await ctx.db.get(petId),
-      await ctx.db.get(biaApp),
-      await ctx.db.get(carlaApp),
-    ]);
-    expect(pet.isAvailable).toBe(false);
-    expect(b.status).toBe("aceita");
-    expect(c.status).toBe("rejeitada");
-    expect((await notificationsOf(t, bia.id))[0]).toMatchObject({
-      title: "Solicitação aceita",
-      type: "application_accepted",
-    });
-    // as outras pendentes recebem o tipo de rejeitada (ícone de "x")
-    expect((await notificationsOf(t, carla.id))[0]).toMatchObject({
-      title: "Solicitação rejeitada",
-      type: "application_rejected",
-    });
-  });
-
-  test("rejeitar não mexe no pet nem nas outras", async () => {
-    const { t, ana, bia, carla, petId } = await seed();
-    const biaApp = await apply(bia, petId);
-    const carlaApp = await apply(carla, petId);
-
     await ana.as.mutation(api.applications.updateApplicationStatus, {
-      id: biaApp,
+      id: carlaApp,
       status: "rejeitada",
     });
 
-    const [pet, c] = await t.run(async (ctx) => [
-      await ctx.db.get(petId),
-      await ctx.db.get(carlaApp),
-    ]);
-    expect(pet.isAvailable).toBe(true);
-    expect(c.status).toBe("pendente");
-    expect((await notificationsOf(t, bia.id))[0].type).toBe(
-      "application_rejected",
-    );
-  });
-
-  test("só o dono do pet responde", async () => {
-    const { bia, carla, petId } = await seed();
-    const biaApp = await apply(bia, petId);
-
-    for (const user of [bia, carla]) {
-      await expect(
-        user.as.mutation(api.applications.updateApplicationStatus, {
-          id: biaApp,
-          status: "aceita",
-        }),
-      ).rejects.toThrow("Sem permissão");
-    }
-  });
-
-  test("não responde duas vezes", async () => {
-    const { ana, bia, petId } = await seed();
-    const biaApp = await apply(bia, petId);
-    await ana.as.mutation(api.applications.updateApplicationStatus, {
-      id: biaApp,
-      status: "rejeitada",
-    });
-
-    await expect(
-      ana.as.mutation(api.applications.updateApplicationStatus, {
-        id: biaApp,
-        status: "aceita",
-      }),
-    ).rejects.toThrow("já foi respondida");
+    expect((await state(t, biaApp, petId)).app.status).toBe("aprovada");
+    expect((await state(t, carlaApp, petId)).app.status).toBe("rejeitada");
   });
 });
 

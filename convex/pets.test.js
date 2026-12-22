@@ -158,14 +158,23 @@ describe("updatePet / deletePet", () => {
       await ctx.db.get(appId),
       await ctx.db.query("notifications").collect(),
     ]);
-    // a solicitação continua como histórico, para a bia e para a ana
-    expect(application).not.toBeNull();
+    // a solicitação continua como histórico, encerrada por "pet removido"
+    expect(application).toMatchObject({
+      status: "encerrada",
+      closedReason: "pet_removido",
+    });
     expect(
       await bia.as.query(api.applications.getApplicationById, { id: appId }),
     ).not.toBeNull();
-    // só sobra a notificação do outro pet
-    expect(notifications).toHaveLength(1);
-    expect(notifications[0].relatedId).not.toBe(appId);
+    // a notificação antiga ("nova solicitação", para a ana) some; ficam a do
+    // outro pet e o aviso novo de encerramento para a bia
+    const about = notifications.filter((n) => n.relatedId === appId);
+    expect(notifications).toHaveLength(2);
+    expect(about).toHaveLength(1);
+    expect(about[0]).toMatchObject({
+      userId: bia.id,
+      type: "application_closed",
+    });
   });
 });
 

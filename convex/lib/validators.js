@@ -18,13 +18,37 @@ export const activityLevel = oneOf("Baixo", "Médio", "Alto");
 
 export const ageRange = oneOf("filhote", "adulto", "idoso");
 
-export const applicationStatus = oneOf("pendente", "aceita", "rejeitada");
+// Fluxo: pendente -> aprovada (doador vai entrar em contato) -> concluida.
+// Saídas: rejeitada (pelo doador), cancelada (pelo adotante) e encerrada
+// (o pet foi adotado por outra pessoa, foi removido ou a adoção não deu certo).
+export const applicationStatus = oneOf(
+  "pendente",
+  "aprovada",
+  "concluida",
+  "rejeitada",
+  "cancelada",
+  "encerrada",
+);
+
+// Por que uma solicitação foi encerrada.
+export const closedReason = oneOf(
+  "adotado_por_outro",
+  "pet_removido",
+  "nao_deu_certo",
+);
+
+// Situação do pet no processo de adoção. Sem o campo = fora de um processo
+// (disponível ou indisponível só pelo isAvailable que o doador escolhe).
+export const adoptionState = oneOf("em_processo", "adotado");
 
 // "message" é legado (chat removido), mantido para notificações antigas
 export const notificationType = oneOf(
-  "adoption_request",
-  "application_accepted",
-  "application_rejected",
+  "adoption_request", // para o doador: nova solicitação
+  "application_canceled", // para o doador: o adotante cancelou
+  "application_approved", // para o adotante
+  "application_completed", // para o adotante: adoção concluída
+  "application_rejected", // para o adotante
+  "application_closed", // para o adotante: encerrada
   "message",
 );
 

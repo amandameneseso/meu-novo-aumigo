@@ -4,6 +4,7 @@ import { ConvexError, v } from "convex/values";
 import { getCurrentUserOrNull, requireOwner, requireUser } from "./lib/auth";
 import { activityLevel, petGender, petSize, petType } from "./lib/validators";
 import { deleteNotificationsAbout } from "./lib/notifications";
+import { closeOpenApplicationsForPet } from "./lib/adoption";
 
 // Texto usado pelo search index "search_text" (o índice busca em um campo só).
 function buildSearchText(pet) {
@@ -275,6 +276,15 @@ export const updatePet = mutation({
     // só o dono pode editar o pet
     const { doc: pet } = await requireOwner(ctx, await ctx.db.get(id));
     assertValidImages(updateData.images);
+    // Em processo de adoção ou adotado, a disponibilidade muda só pelos
+    // botões da solicitação (aprovar, confirmar, "não deu certo").
+    if (pet.adoptionState && updateData.isAvailable === true) {
+      throw new ConvexError(
+        pet.adoptionState === "adotado"
+          ? 'Este pet já foi adotado. Para reabri-lo, use "A adoção não deu certo" na solicitação.'
+          : "Este pet está em processo de adoção. Use os botões da solicitação para mudar a situação dele.",
+      );
+    }
     return await ctx.db.patch(id, {
       ...updateData,
       searchText: buildSearchText({ ...pet, ...updateData }),
@@ -308,10 +318,11 @@ export const deletePet = mutation({
   args: { id: v.id("pets") },
   handler: async (ctx, args) => {
     // só o dono pode excluir o pet
-    await requireOwner(ctx, await ctx.db.get(args.id));
+    const { doc: pet } = await requireOwner(ctx, await ctx.db.get(args.id));
 
     // As solicitações ficam como histórico (a página mostra "pet removido"),
-    // mas as notificações sobre elas são apagadas para não levar a links quebrados.
+    // mas as notificações antigas sobre elas são apagadas para não levar a
+    // links quebrados.
     const applications = await ctx.db
       .query("adoptionApplications")
       .withIndex("by_pet", (q) => q.eq("petId", args.id))
@@ -319,6 +330,8 @@ export const deletePet = mutation({
     for (const application of applications) {
       await deleteNotificationsAbout(ctx, application._id);
     }
+    // As que estavam em aberto são encerradas, com um aviso novo ao adotante.
+    await closeOpenApplicationsForPet(ctx, pet, "pet_removido");
 
     return await ctx.db.delete(args.id);
   },

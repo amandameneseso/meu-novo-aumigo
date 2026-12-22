@@ -2,8 +2,10 @@ import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 import {
   activityLevel,
+  adoptionState,
   applicationData,
   applicationStatus,
+  closedReason,
   notificationType,
   petGender,
   petSize,
@@ -36,6 +38,7 @@ export default defineSchema({
     description: v.string(),
     images: v.array(v.string()),
     isAvailable: v.boolean(),
+    adoptionState: v.optional(adoptionState),
     activityLevel,
     goodWithKids: v.boolean(),
     goodWithPets: v.boolean(),
@@ -63,6 +66,9 @@ export default defineSchema({
     applicantId: v.id("users"),
     ownerId: v.id("users"),
     status: applicationStatus,
+    // motivo opcional escrito pelo doador ao rejeitar
+    rejectionReason: v.optional(v.string()),
+    closedReason: v.optional(closedReason),
     applicationData,
     createdAt: v.number(),
     updatedAt: v.number(),

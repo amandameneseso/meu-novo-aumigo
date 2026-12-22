@@ -44,7 +44,7 @@ describe("notificações", () => {
       for (let i = 0; i < 105; i++) {
         await ctx.db.insert("notifications", {
           userId: ana.id,
-          type: "application_accepted",
+          type: "application_approved",
           title: "t",
           message: "m",
           isRead: false,

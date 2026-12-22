@@ -105,7 +105,39 @@ describe("deleteUser", () => {
     expect(left.users.map((u) => u._id)).toEqual([bia.id]);
     expect(left.pets.map((p) => p._id)).toEqual([biaPet]);
     expect(left.apps).toHaveLength(0);
-    // a notificação da bia era sobre a solicitação da ana, que foi apagada
-    expect(left.notifs).toHaveLength(0);
+    // a notificação antiga da bia (sobre a solicitação da ana) foi apagada;
+    // fica só o aviso de que o pet da ana saiu do site, sem link
+    expect(left.notifs).toHaveLength(1);
+    expect(left.notifs[0]).toMatchObject({
+      userId: bia.id,
+      type: "application_closed",
+    });
+    expect(left.notifs[0].relatedId).toBeUndefined();
+  });
+
+  test("adoção aprovada em andamento: o pet do doador volta a ficar disponível", async () => {
+    const t = setupTest();
+    const ana = await createUser(t, "ana");
+    const bia = await createUser(t, "bia");
+    const anaPet = await ana.as.mutation(api.pets.createPet, validPet());
+    const appId = await bia.as.mutation(api.applications.createApplication, {
+      petId: anaPet,
+      applicationData: validApplication,
+    });
+    await ana.as.mutation(api.applications.approveApplication, { id: appId });
+
+    await bia.as.mutation(api.users.deleteUser, {});
+
+    const [pet, notifs] = await t.run(async (ctx) => [
+      await ctx.db.get(anaPet),
+      await ctx.db.query("notifications").collect(),
+    ]);
+    expect(pet.isAvailable).toBe(true);
+    expect(pet.adoptionState).toBeUndefined();
+    expect(notifs).toHaveLength(1);
+    expect(notifs[0]).toMatchObject({
+      userId: ana.id,
+      type: "application_canceled",
+    });
   });
 });
