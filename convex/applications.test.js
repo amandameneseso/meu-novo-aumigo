@@ -359,6 +359,56 @@ describe("edição do pet durante a adoção", () => {
   });
 });
 
+describe("contato do adotante", () => {
+  const contact = (user, id) =>
+    user.as.query(api.applications.getApplicantContact, { id });
+
+  test("o doador vê só depois de aprovar, e continua vendo após concluir", async () => {
+    const { ana, bia, petId } = await seed();
+    await bia.as.mutation(api.users.updateUser, { phone: "11 98888-7777" });
+    const biaApp = await apply(bia, petId);
+
+    expect(await contact(ana, biaApp)).toBeNull();
+    await approve(ana, biaApp);
+    expect(await contact(ana, biaApp)).toEqual({
+      email: "bia@exemplo.com",
+      phone: "11 98888-7777",
+    });
+    await ana.as.mutation(api.applications.completeAdoption, { id: biaApp });
+    expect((await contact(ana, biaApp)).email).toBe("bia@exemplo.com");
+  });
+
+  test("ninguém além do doador vê, nem o próprio adotante por aqui", async () => {
+    const { t, ana, bia, carla, petId } = await seed();
+    const biaApp = await apply(bia, petId);
+    await approve(ana, biaApp);
+
+    expect(await contact(bia, biaApp)).toBeNull();
+    expect(await contact(carla, biaApp)).toBeNull();
+    expect(
+      await t.query(api.applications.getApplicantContact, { id: biaApp }),
+    ).toBeNull();
+  });
+
+  test("some quando a adoção não deu certo ou foi cancelada", async () => {
+    const { ana, bia, carla, petId } = await seed();
+    const biaApp = await apply(bia, petId);
+    const carlaApp = await apply(carla, petId);
+
+    await approve(ana, biaApp);
+    await ana.as.mutation(api.applications.reportAdoptionFailed, {
+      id: biaApp,
+    });
+    expect(await contact(ana, biaApp)).toBeNull();
+
+    await approve(ana, carlaApp);
+    await carla.as.mutation(api.applications.cancelApplication, {
+      id: carlaApp,
+    });
+    expect(await contact(ana, carlaApp)).toBeNull();
+  });
+});
+
 describe("updateApplicationStatus (temporário, até a parte 3)", () => {
   test("aceita = aprovar, rejeitada = rejeitar", async () => {
     const { t, ana, bia, carla, petId } = await seed();

@@ -20,10 +20,8 @@ import {
   Calendar,
   Check,
   Home,
-  Mail,
   MapPin,
   PawPrint,
-  Phone,
   Stethoscope,
   User,
   Users,
@@ -238,21 +236,8 @@ export default function Pet() {
                     <p className="text-sm text-gray-700">{owner.bio}</p>
                   )}
 
-                  <div className="space-y-2">
-                    {owner.email && (
-                      <div className="flex items-center space-x-2 text-sm text-gray-600">
-                        <Mail className="size-4" />
-                        <span>{owner.email}</span>
-                      </div>
-                    )}
-                    {owner.phone && (
-                      <div className="flex items-center space-x-2 text-sm text-gray-600">
-                        <Phone className="size-4" />
-                        <span>{owner.phone}</span>
-                      </div>
-                    )}
-                  </div>
-
+                  {/* o contato do protetor não é mostrado: quando ele aprova
+                      uma solicitação, é ele quem entra em contato */}
                   <div className="flex w-full items-center justify-center">
                     <Link href={`/dashboard/users/${owner._id}`}>
                       <Button variant="outline" className="mb-4">

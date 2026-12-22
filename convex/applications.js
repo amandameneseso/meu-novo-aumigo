@@ -89,6 +89,26 @@ export const getApplicationById = query({
   },
 });
 
+// Contato do adotante: só para o doador desta solicitação, e só depois de
+// aprovada (é ele quem entra em contato). Fora disso, null.
+const CONTACT_STATUSES = ["aprovada", "concluida"];
+
+export const getApplicantContact = query({
+  args: { id: v.id("adoptionApplications") },
+  handler: async (ctx, args) => {
+    const viewer = await getCurrentUserOrNull(ctx);
+    if (!viewer) return null;
+
+    const application = await ctx.db.get(args.id);
+    if (!application || application.ownerId !== viewer._id) return null;
+    if (!CONTACT_STATUSES.includes(application.status)) return null;
+
+    const applicant = await ctx.db.get(application.applicantId);
+    if (!applicant) return null;
+    return { email: applicant.email, phone: applicant.phone ?? null };
+  },
+});
+
 // Solicitações enviadas pelo usuário logado, mais recentes primeiro.
 export const getApplicationsByApplicant = query({
   args: {},

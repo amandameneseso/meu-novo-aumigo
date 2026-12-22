@@ -16,8 +16,6 @@ import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import {
   User,
   MapPin,
-  Phone,
-  Mail,
   ArrowLeft,
   PawPrint,
   Calendar,
@@ -90,20 +88,6 @@ export default function UserProfilePage() {
                     <div className="flex items-center space-x-2">
                       <MapPin className="size-4 shrink-0" />
                       <span>{profileUser.location}</span>
-                    </div>
-                  )}
-
-                  {profileUser.email && (
-                    <div className="flex items-center space-x-2">
-                      <Mail className="size-4 shrink-0" />
-                      <span>{profileUser.email}</span>
-                    </div>
-                  )}
-
-                  {profileUser.phone && (
-                    <div className="flex items-center space-x-2">
-                      <Phone className="size-4 shrink-0" />
-                      <span>{profileUser.phone}</span>
                     </div>
                   )}
 
@@ -288,7 +272,8 @@ export default function UserProfilePage() {
                         Experiência
                       </h4>
                       <Badge variant="outline">
-                        {experienceLabels[currentUser.preferences.experience] || currentUser.preferences.experience}{" "}
+                        {experienceLabels[currentUser.preferences.experience] ||
+                          currentUser.preferences.experience}{" "}
                       </Badge>
                     </div>
                   )}

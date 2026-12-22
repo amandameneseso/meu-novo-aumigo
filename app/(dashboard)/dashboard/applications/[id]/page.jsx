@@ -45,6 +45,11 @@ export default function ApplicationDetailsPage() {
     api.users.getUserById,
     application?.applicantId ? { id: application.applicantId } : "skip",
   );
+  // null quando não é o doador ou a solicitação não está aprovada
+  const applicantContact = useQuery(
+    api.applications.getApplicantContact,
+    application ? { id: application._id } : "skip",
+  );
   const updateApplicationStatus = useMutation(
     api.applications.updateApplicationStatus,
   );
@@ -306,16 +311,28 @@ export default function ApplicationDetailsPage() {
               )}
 
               <div className="space-y-2 text-gray-600">
-                <div className="flex items-center space-x-2 text-sm">
-                  <Mail className="size-4" />
-                  <span>{applicant.email}</span>
-                </div>
-
-                {applicant.phone && (
-                  <div className="flex items-center space-x-2 text-sm">
-                    <Phone className="size-4" />
-                    <span>{applicant.phone}</span>
-                  </div>
+                {/* contato: só para o doador, depois de aprovar */}
+                {applicantContact ? (
+                  <>
+                    <div className="flex items-center space-x-2 text-sm">
+                      <Mail className="size-4" />
+                      <span>{applicantContact.email}</span>
+                    </div>
+                    {applicantContact.phone && (
+                      <div className="flex items-center space-x-2 text-sm">
+                        <Phone className="size-4" />
+                        <span>{applicantContact.phone}</span>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  isOwner &&
+                  application.status === "pendente" && (
+                    <p className="text-sm">
+                      O e-mail e o telefone aparecem aqui depois que você
+                      aprovar a solicitação.
+                    </p>
+                  )
                 )}
 
                 {applicant.location && (

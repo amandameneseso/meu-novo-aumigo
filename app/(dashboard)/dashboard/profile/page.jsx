@@ -227,15 +227,11 @@ export default function ProfilePage() {
                         {new Date(application.createdAt).toLocaleDateString()}
                       </p>
 
-                      {application.status === "aceita" && (
-                        <Link
-                          href={`/dashboard/pets/${application.petId}`}
-                        >
-                          <Button size="sm" variant="outline">
-                            Ver contato do dono
-                          </Button>
-                        </Link>
-                      )}
+                      <Link href={`/dashboard/applications/${application._id}`}>
+                        <Button size="sm" variant="outline">
+                          Ver solicitação
+                        </Button>
+                      </Link>
                     </div>
                   ))}
                 </div>
@@ -283,15 +279,13 @@ export default function ProfilePage() {
                           {new Date(application.createdAt).toLocaleDateString()}
                         </p>
 
-                        {application.status === "aceita" && (
-                          <Link
-                            href={`/dashboard/applications/${application._id}`}
-                          >
-                            <Button size="sm" variant="outline">
-                              Ver detalhes
-                            </Button>
-                          </Link>
-                        )}
+                        <Link
+                          href={`/dashboard/applications/${application._id}`}
+                        >
+                          <Button size="sm" variant="outline">
+                            Ver solicitação
+                          </Button>
+                        </Link>
                       </div>
                     ))}
                   </div>

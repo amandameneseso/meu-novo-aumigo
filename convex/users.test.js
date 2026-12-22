@@ -29,39 +29,34 @@ describe("createUser", () => {
   });
 });
 
-describe("getUserById: quando o contato aparece", () => {
-  test("esconde e-mail e telefone de quem não tem relação", async () => {
+describe("getUserById: perfil público", () => {
+  test("nunca mostra e-mail, telefone nem preferências", async () => {
     const t = setupTest();
     const ana = await createUser(t, "ana");
     const bia = await createUser(t, "bia");
-
-    const profile = await bia.as.query(api.users.getUserById, { id: ana.id });
-    expect(profile.name).toBe("ana");
-    expect(profile.email).toBeUndefined();
-  });
-
-  test("mostra o contato de quem doa pets", async () => {
-    const t = setupTest();
-    const ana = await createUser(t, "ana");
-    const bia = await createUser(t, "bia");
-    await ana.as.mutation(api.pets.createPet, validPet());
-
-    const profile = await bia.as.query(api.users.getUserById, { id: ana.id });
-    expect(profile.email).toBe("ana@exemplo.com");
-  });
-
-  test("mostra o contato do solicitante para a dona do pet", async () => {
-    const t = setupTest();
-    const ana = await createUser(t, "ana");
-    const bia = await createUser(t, "bia");
+    await ana.as.mutation(api.users.updateUser, {
+      phone: "11 99999-0000",
+      preferences: { petType: ["gato"] },
+    });
+    // mesmo com pet anunciado e solicitação entre as duas
     const petId = await ana.as.mutation(api.pets.createPet, validPet());
     await bia.as.mutation(api.applications.createApplication, {
       petId,
       applicationData: validApplication,
     });
 
-    const profile = await ana.as.query(api.users.getUserById, { id: bia.id });
-    expect(profile.email).toBe("bia@exemplo.com");
+    for (const [viewer, target] of [
+      [bia, ana],
+      [ana, bia],
+    ]) {
+      const profile = await viewer.as.query(api.users.getUserById, {
+        id: target.id,
+      });
+      expect(profile.name).toBeDefined();
+      expect(profile.email).toBeUndefined();
+      expect(profile.phone).toBeUndefined();
+      expect(profile.preferences).toBeUndefined();
+    }
   });
 });
 

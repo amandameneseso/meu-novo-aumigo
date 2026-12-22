@@ -45,9 +45,9 @@ export const getCurrentUser = query({
   },
 });
 
-// Perfil de outro usuário. Email e telefone só aparecem quando faz sentido:
-// é o próprio usuário, ele anuncia pets para adoção (contato público do
-// doador) ou existe uma solicitação de adoção entre os dois.
+// Perfil público de outro usuário. Nunca inclui e-mail, telefone nem
+// preferências: o contato do adotante só chega ao doador pela solicitação
+// aprovada (applications.getApplicantContact), e o do doador não é mostrado.
 export const getUserById = query({
   args: { id: v.id("users") },
   handler: async (ctx, args) => {
@@ -57,46 +57,17 @@ export const getUserById = query({
     const target = await ctx.db.get(args.id);
     if (!target) return null;
 
-    const publicProfile = {
+    return {
       _id: target._id,
       _creationTime: target._creationTime,
       name: target.name,
       profileImage: target.profileImage,
       bio: target.bio,
       location: target.location,
-      preferences: target.preferences,
       createdAt: target.createdAt,
     };
-
-    if (await canSeeContact(ctx, viewer._id, target._id)) {
-      return { ...publicProfile, email: target.email, phone: target.phone };
-    }
-
-    return publicProfile;
   },
 });
-
-async function canSeeContact(ctx, viewerId, targetId) {
-  if (viewerId === targetId) return true;
-
-  const targetPet = await ctx.db
-    .query("pets")
-    .withIndex("by_owner", (q) => q.eq("ownerId", targetId))
-    .first();
-  if (targetPet) return true;
-
-  const viewerApplications = await ctx.db
-    .query("adoptionApplications")
-    .withIndex("by_applicant", (q) => q.eq("applicantId", viewerId))
-    .collect();
-  if (viewerApplications.some((app) => app.ownerId === targetId)) return true;
-
-  const targetApplications = await ctx.db
-    .query("adoptionApplications")
-    .withIndex("by_applicant", (q) => q.eq("applicantId", targetId))
-    .collect();
-  return targetApplications.some((app) => app.ownerId === viewerId);
-}
 
 // Atualiza o perfil do usuário logado.
 export const updateUser = mutation({
