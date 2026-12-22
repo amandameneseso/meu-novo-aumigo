@@ -9,6 +9,7 @@
  */
 
 import type * as applications from "../applications.js";
+import type * as lib_adoption from "../lib/adoption.js";
 import type * as lib_auth from "../lib/auth.js";
 import type * as lib_notifications from "../lib/notifications.js";
 import type * as lib_validators from "../lib/validators.js";
@@ -25,6 +26,7 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   applications: typeof applications;
+  "lib/adoption": typeof lib_adoption;
   "lib/auth": typeof lib_auth;
   "lib/notifications": typeof lib_notifications;
   "lib/validators": typeof lib_validators;
