@@ -1,7 +1,7 @@
 import React from "react";
 import { Card, CardContent } from "./ui/card";
-import { Avatar, AvatarFallback } from "./ui/avatar";
-import { Calendar, Eye, User } from "lucide-react";
+import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
+import { Calendar, Eye, PawPrint } from "lucide-react";
 import ApplicationStatusBadge from "./application-status-badge";
 import Link from "next/link";
 import { Button } from "./ui/button";
@@ -13,20 +13,27 @@ export default function ApplicationCard({ application, type }) {
         <div className="flex items-center justify-between gap-4">
           <div className="flex-1">
             <div className="mb-3 flex items-center gap-3">
-              <Avatar className="size-10">
+              <Avatar className="size-12">
+                {application.pet?.image && (
+                  <AvatarImage
+                    src={application.pet.image}
+                    alt={application.pet.name}
+                    className="object-cover"
+                  />
+                )}
                 <AvatarFallback>
-                  <User className="size-5" />
+                  <PawPrint className="size-5" />
                 </AvatarFallback>
               </Avatar>
 
               <div>
                 <h3 className="text-lg font-semibold">
-                  {type === "sent" ? "Sua solicitação" : "Solicitação recebida"}
+                  {application.pet?.name ?? "Pet removido"}
                 </h3>
                 <p className="text-sm">
                   {type === "sent"
-                    ? "Pedido de adoção de pet"
-                    : "Alguém quer adotar seu pet"}
+                    ? "Sua solicitação de adoção"
+                    : "Solicitação recebida para o seu pet"}
                 </p>
               </div>
             </div>

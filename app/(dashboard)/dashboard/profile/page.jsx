@@ -184,7 +184,9 @@ export default function ProfilePage() {
                       className="rounded-lg border p-4"
                     >
                       <div className="mb-2 flex items-center justify-between">
-                        <h4 className="font-medium">Solicitação de adoção</h4>
+                        <h4 className="font-medium">
+                          {application.pet?.name ?? "Pet removido"}
+                        </h4>
                         <ApplicationStatusBadge status={application.status} />
                       </div>
 
@@ -229,7 +231,9 @@ export default function ProfilePage() {
                         className="rounded-lg border p-4"
                       >
                         <div className="mb-2 flex items-center justify-between">
-                          <h4 className="font-medium">Solicitação recebida</h4>
+                          <h4 className="font-medium">
+                            {application.pet?.name ?? "Pet removido"}
+                          </h4>
                           <ApplicationStatusBadge status={application.status} />
                         </div>
 

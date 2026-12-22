@@ -47,8 +47,10 @@ export default function ApplicationsPage() {
     }
 
     if (searchTerm) {
+      // busca pelo nome do pet
+      const term = searchTerm.toLowerCase();
       filtered = filtered.filter((app) =>
-        app._id.toLowerCase().includes(searchTerm.toLowerCase()),
+        app.pet?.name.toLowerCase().includes(term),
       );
     }
 
@@ -98,7 +100,7 @@ export default function ApplicationsPage() {
               <div className="relative">
                 <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 transform text-gray-400" />
                 <Input
-                  placeholder="Buscar solicitações..."
+                  placeholder="Buscar pelo nome do pet..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="pl-10"

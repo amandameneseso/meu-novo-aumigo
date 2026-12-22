@@ -109,6 +109,20 @@ export const getApplicantContact = query({
   },
 });
 
+// Junta o nome e a primeira foto do pet a cada solicitação, para as listas
+// (null se o pet foi removido).
+async function withPetSummary(ctx, applications) {
+  return await Promise.all(
+    applications.map(async (application) => {
+      const pet = await ctx.db.get(application.petId);
+      return {
+        ...application,
+        pet: pet ? { name: pet.name, image: pet.images[0] ?? null } : null,
+      };
+    }),
+  );
+}
+
 // Solicitações enviadas pelo usuário logado, mais recentes primeiro.
 export const getApplicationsByApplicant = query({
   args: {},
@@ -116,11 +130,12 @@ export const getApplicationsByApplicant = query({
     const user = await getCurrentUserOrNull(ctx);
     if (!user) return [];
 
-    return await ctx.db
+    const applications = await ctx.db
       .query("adoptionApplications")
       .withIndex("by_applicant", (q) => q.eq("applicantId", user._id))
       .order("desc")
       .collect();
+    return await withPetSummary(ctx, applications);
   },
 });
 
@@ -131,11 +146,12 @@ export const getApplicationsByOwner = query({
     const user = await getCurrentUserOrNull(ctx);
     if (!user) return [];
 
-    return await ctx.db
+    const applications = await ctx.db
       .query("adoptionApplications")
       .withIndex("by_owner", (q) => q.eq("ownerId", user._id))
       .order("desc")
       .collect();
+    return await withPetSummary(ctx, applications);
   },
 });
 

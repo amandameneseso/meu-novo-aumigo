@@ -446,6 +446,27 @@ describe("leitura das solicitações", () => {
     expect(received.map((a) => a._id)).toEqual([second, first]);
   });
 
+  test("as listas trazem o nome e a foto do pet (null se removido)", async () => {
+    const { ana, bia, petId } = await seed();
+    await apply(bia, petId);
+
+    const [sent] = await bia.as.query(
+      api.applications.getApplicationsByApplicant,
+      {},
+    );
+    expect(sent.pet).toEqual({
+      name: "Caramelo",
+      image: "https://abc123.ufs.sh/f/foto.jpg",
+    });
+
+    await ana.as.mutation(api.pets.deletePet, { id: petId });
+    const [received] = await ana.as.query(
+      api.applications.getApplicationsByOwner,
+      {},
+    );
+    expect(received.pet).toBeNull();
+  });
+
   test("listas de enviadas e recebidas são do usuário logado", async () => {
     const { ana, bia, petId } = await seed();
     await apply(bia, petId);
