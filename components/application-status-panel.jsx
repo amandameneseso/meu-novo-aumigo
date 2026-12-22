@@ -28,7 +28,7 @@ function statusText(application, pet, isOwner) {
       case "aprovada":
         return "Você aprovou esta solicitação. Entre em contato com o adotante pelo e-mail ou telefone ao lado e, quando o pet for entregue, confirme a adoção.";
       case "concluida":
-        return "Adoção concluída! 🏠 Obrigado por dar uma nova chance a este pet.";
+        return "Adoção concluída! Obrigado por dar uma nova chance a este pet.";
       case "rejeitada":
         return rejectionReason
           ? `Você rejeitou esta solicitação. Motivo informado: "${rejectionReason}"`
@@ -48,9 +48,9 @@ function statusText(application, pet, isOwner) {
     case "pendente":
       return "Aguardando resposta do doador.";
     case "aprovada":
-      return "🎉 Sua solicitação foi aprovada! O doador vai entrar em contato com você pelo e-mail ou telefone do seu cadastro.";
+      return "Sua solicitação foi aprovada! O doador vai entrar em contato com você pelo e-mail ou telefone do seu cadastro.";
     case "concluida":
-      return "Adoção concluída! 🏠 Parabéns pelo novo amigo.";
+      return "Adoção concluída! Parabéns pelo novo amigo.";
     case "rejeitada":
       return rejectionReason
         ? `Não foi dessa vez. O doador explicou: "${rejectionReason}"`
@@ -245,7 +245,7 @@ export default function ApplicationStatusPanel({ application, pet, isOwner }) {
               {isOwner && status === "aprovada" && (
                 <div className="space-y-3">
                   <Button
-                    onClick={() => run(complete, "Adoção confirmada! 🏠")}
+                    onClick={() => run(complete, "Adoção confirmada!")}
                     disabled={busy}
                     className="w-full bg-green-500 hover:bg-green-600"
                   >

@@ -284,7 +284,7 @@ export const completeAdoption = mutation({
     await notifyUser(ctx, {
       userId: application.applicantId,
       type: "application_completed",
-      title: "Adoção concluída 🏠",
+      title: "Adoção concluída",
       message: `A adoção de ${pet.name} foi confirmada. Parabéns pelo novo amigo!`,
       relatedId: application._id,
     });
