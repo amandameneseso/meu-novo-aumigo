@@ -18,13 +18,19 @@ import { Badge } from "@/components/ui/badge";
 import { Search, Filter, X } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import LoadingSpinner from "@/components/loading-spinner";
+import { useSearchParams } from "next/navigation";
 
 const PAGE_SIZE = 20;
 
+// links da página inicial abrem a lista já filtrada (?tipo=cachorro)
+const TYPES_FROM_URL = ["cachorro", "gato", "outros"];
+
 export default function DiscoverPage() {
+  const searchParams = useSearchParams();
+  const typeFromUrl = searchParams.get("tipo");
   const [searchTerm, setSearchTerm] = useState("");
   const [filters, setFilters] = useState({
-    type: "",
+    type: TYPES_FROM_URL.includes(typeFromUrl) ? typeFromUrl : "",
     breed: "",
     size: "",
     age: "",

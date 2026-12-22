@@ -146,7 +146,7 @@ export default function LandingPage() {
             Estamos muito felizes por ter você aqui! Seu apoio é essencial para continuarmos encontrando lares cheios de cuidado para esses peludinhos. Adotar é um ato de amor que transforma todas as vidas ao redor.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center animate-fade-in-up delay-300">
-            <Link href="/sign-in">
+            <Link href="/dashboard/discover">
               <Button className="bg-primary-500 hover:bg-primary-600 text-white px-8 py-4 rounded-[8px] font-semibold text-lg transition-all shadow-custom hover:shadow-custom-hover transform hover:-translate-y-1 w-full sm:w-auto h-auto">
                 Quero adotar
               </Button>
@@ -229,7 +229,7 @@ export default function LandingPage() {
           </div>
 
           <div className="text-center mt-12">
-            <Link href="/sign-in" className="inline-flex items-center text-primary-600 font-semibold hover:text-primary-700 transition-colors">
+            <Link href="/dashboard/discover" className="inline-flex items-center text-primary-600 font-semibold hover:text-primary-700 transition-colors">
               Ver Todos os Animais para Adoção <ArrowRight className="ml-2 w-5 h-5" />
             </Link>
           </div>
@@ -406,8 +406,8 @@ export default function LandingPage() {
             <div>
               <h4 className="text-white font-bold mb-4 uppercase text-xs tracking-wider">Adotar</h4>
               <ul className="space-y-2 text-sm">
-                <li><a href="#" className="hover:text-primary-400 transition-colors">Cães Disponíveis</a></li>
-                <li><a href="#" className="hover:text-primary-400 transition-colors">Gatos Disponíveis</a></li>
+                <li><Link href="/dashboard/discover?tipo=cachorro" className="hover:text-primary-400 transition-colors">Cães Disponíveis</Link></li>
+                <li><Link href="/dashboard/discover?tipo=gato" className="hover:text-primary-400 transition-colors">Gatos Disponíveis</Link></li>
                 <li><a href="#" className="hover:text-primary-400 transition-colors">Processo de Adoção</a></li>
                 <li><a href="#" className="hover:text-primary-400 transition-colors">Taxas de Adoção</a></li>
               </ul>
