@@ -243,6 +243,21 @@ export const getPetsByOwner = query({
   },
 });
 
+// Pets disponíveis para o sitemap.xml (app/sitemap.js): só o id e a data
+// da última mudança, sem nenhum dado do pet ou do dono.
+const SITEMAP_MAX_PETS = 1000;
+export const getPetsForSitemap = query({
+  args: {},
+  handler: async (ctx) => {
+    const pets = await ctx.db
+      .query("pets")
+      .withIndex("by_availability", (q) => q.eq("isAvailable", true))
+      .order("desc")
+      .take(SITEMAP_MAX_PETS);
+    return pets.map((pet) => ({ id: pet._id, updatedAt: pet.updatedAt }));
+  },
+});
+
 export const getPetById = query({
   args: { id: v.id("pets") },
   handler: async (ctx, args) => {

@@ -322,3 +322,22 @@ describe("getRecommendedPets", () => {
     expect(recommended.map((p) => p.name)).toEqual(["Thor"]);
   });
 });
+
+describe("getPetsForSitemap", () => {
+  test("só pets disponíveis, só id e data, e funciona sem login", async () => {
+    const t = setupTest();
+    const ana = await createUser(t, "ana");
+    const disponivel = await ana.as.mutation(api.pets.createPet, validPet());
+    const indisponivel = await ana.as.mutation(
+      api.pets.createPet,
+      validPet({ name: "Indisponível" }),
+    );
+    await t.run((ctx) => ctx.db.patch(indisponivel, { isAvailable: false }));
+
+    const result = await t.query(api.pets.getPetsForSitemap, {});
+
+    expect(result).toHaveLength(1);
+    expect(result[0].id).toBe(disponivel);
+    expect(Object.keys(result[0]).sort()).toEqual(["id", "updatedAt"]);
+  });
+});
