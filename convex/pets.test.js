@@ -7,6 +7,16 @@ import {
   validPet,
 } from "./test.setup";
 
+// Cadastra vários pets, trocando de dona a cada 5: o limite de cadastros
+// (convex/lib/rateLimits.js) é de 5 seguidos por pessoa.
+async function createManyPets(t, overridesList) {
+  let owner;
+  for (const [i, overrides] of overridesList.entries()) {
+    if (i % 5 === 0) owner = await createUser(t, `dona${i / 5}`);
+    await owner.as.mutation(api.pets.createPet, validPet(overrides));
+  }
+}
+
 const emptyFilters = {
   type: "",
   breed: "",
@@ -231,18 +241,15 @@ describe("getFilteredPets", () => {
 
   test("filtro de cidade no banco: páginas cheias, com tipo e com busca", async () => {
     const t = setupTest();
-    const ana = await createUser(t, "ana");
     // 3 pets em Teresina intercalados com 6 em São Paulo
-    for (let i = 0; i < 9; i++) {
-      await ana.as.mutation(
-        api.pets.createPet,
-        validPet({
-          name: `Pet ${i}`,
-          type: i === 0 ? "gato" : "cachorro",
-          location: i % 3 === 0 ? "Teresina - PI" : "São Paulo - SP",
-        }),
-      );
-    }
+    await createManyPets(
+      t,
+      Array.from({ length: 9 }, (_, i) => ({
+        name: `Pet ${i}`,
+        type: i === 0 ? "gato" : "cachorro",
+        location: i % 3 === 0 ? "Teresina - PI" : "São Paulo - SP",
+      })),
+    );
     const teresina = { location: "Teresina - PI" };
 
     // antes, o filtro rodava depois da paginação e a 1ª página vinha com 1
@@ -409,10 +416,10 @@ describe("getLatestPets", () => {
 
   test("limite fora da faixa fica entre 1 e 12", async () => {
     const t = setupTest();
-    const ana = await createUser(t, "ana");
-    for (let i = 0; i < 13; i++) {
-      await ana.as.mutation(api.pets.createPet, validPet({ name: `Pet ${i}` }));
-    }
+    await createManyPets(
+      t,
+      Array.from({ length: 13 }, (_, i) => ({ name: `Pet ${i}` })),
+    );
 
     expect(await t.query(api.pets.getLatestPets, { limit: 100 })).toHaveLength(
       12,
@@ -490,5 +497,55 @@ describe("id malformado no endereço", () => {
     expect(await t.query(api.users.getUserById, { id: petId })).toBeNull();
     // e o id certo continua funcionando
     expect((await t.query(api.pets.getPetById, { id: petId }))._id).toBe(petId);
+  });
+});
+
+describe("limite de envios", () => {
+  test("cadastro de pets: 5 seguidos, o 6º espera, e é por pessoa", async () => {
+    const t = setupTest();
+    const ana = await createUser(t, "ana");
+    const bia = await createUser(t, "bia");
+    for (let i = 0; i < 5; i++) {
+      await ana.as.mutation(api.pets.createPet, validPet());
+    }
+
+    await expect(
+      ana.as.mutation(api.pets.createPet, validPet()),
+    ).rejects.toThrow(/muitos pets em pouco tempo\. Tente de novo em \d+/);
+    // outra pessoa não é afetada
+    await bia.as.mutation(api.pets.createPet, validPet());
+  });
+
+  test("cadastro recusado por outro motivo não gasta o limite", async () => {
+    const t = setupTest();
+    const ana = await createUser(t, "ana");
+    for (let i = 0; i < 5; i++) {
+      await expect(
+        ana.as.mutation(api.pets.createPet, validPet({ location: "Errada" })),
+      ).rejects.toThrow("Escolha a cidade");
+    }
+    await ana.as.mutation(api.pets.createPet, validPet());
+  });
+
+  test("solicitações: 5 seguidas, a 6ª espera", async () => {
+    const t = setupTest();
+    const bia = await createUser(t, "bia");
+    const petIds = [];
+    for (let i = 0; i < 2; i++) {
+      const dona = await createUser(t, `dona${i}`);
+      for (let j = 0; j < 3; j++) {
+        petIds.push(await dona.as.mutation(api.pets.createPet, validPet()));
+      }
+    }
+    const send = (petId) =>
+      bia.as.mutation(api.applications.createApplication, {
+        petId,
+        applicationData: validApplication,
+      });
+
+    for (const petId of petIds.slice(0, 5)) await send(petId);
+    await expect(send(petIds[5])).rejects.toThrow(
+      /muitas solicitações em pouco tempo/,
+    );
   });
 });

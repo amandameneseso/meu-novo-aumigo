@@ -10,6 +10,7 @@ import {
 } from "./lib/adoption";
 import { applicationData } from "./lib/validators";
 import { assertMaxLength, assertNotBlank, LIMITS } from "./lib/limits";
+import { enforceRateLimit } from "./lib/rateLimits";
 
 // Envia uma solicitação de adoção. O solicitante é quem está logado e o
 // dono vem do próprio pet, então nada disso é confiado ao cliente.
@@ -20,6 +21,7 @@ export const createApplication = mutation({
   },
   handler: async (ctx, args) => {
     const user = await requireUser(ctx);
+    await enforceRateLimit(ctx, "createApplication", user._id);
     const { reason, references, additionalInfo } = args.applicationData;
     assertNotBlank(reason, "O motivo da adoção");
     assertMaxLength(reason, LIMITS.applicationText, "O motivo da adoção");

@@ -7,6 +7,7 @@ import { deleteNotificationsAbout } from "./lib/notifications";
 import { closeOpenApplicationsForPet } from "./lib/adoption";
 import { withCardInfo } from "./lib/petCards";
 import { scheduleFileDeletion } from "./lib/files";
+import { enforceRateLimit } from "./lib/rateLimits";
 import { isValidCity } from "./lib/cities";
 import { assertMaxLength, assertNotBlank, LIMITS } from "./lib/limits";
 
@@ -87,6 +88,7 @@ export const createPet = mutation({
   handler: async (ctx, args) => {
     // o dono é sempre quem está logado, nunca um id enviado pelo cliente
     const user = await requireUser(ctx);
+    await enforceRateLimit(ctx, "createPet", user._id);
     assertValidImages(args.images);
     assertValidLocation(args.location);
     assertValidPetTexts(args);

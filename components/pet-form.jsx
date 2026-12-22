@@ -27,6 +27,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import CityCombobox from "./city-combobox";
 import { LIMITS } from "@/convex/lib/limits";
+import { ConvexError } from "convex/values";
 
 const EMPTY_PET = {
   name: "",
@@ -91,7 +92,9 @@ export function petToFormValues(pet) {
  *
  * - initialValues: valores iniciais (use petToFormValues(pet) na edição)
  * - onSubmit(dados): salva; recebe os campos já convertidos (idade e taxa como
- *   número). Se lançar erro, o formulário mostra errorMessage.
+ *   número). Se lançar erro, o formulário mostra a explicação do servidor
+ *   (ConvexError: limite de envios, cidade fora da lista, texto longo) ou,
+ *   para outros erros, errorMessage.
  * - showAvailability: mostra o campo "Disponível para adoção" (só na edição)
  * - onDelete: se informado, mostra o botão de excluir
  */
@@ -152,7 +155,7 @@ export default function PetForm({
       await onSubmit(data);
     } catch (error) {
       console.error(errorMessage, error);
-      toast.error(errorMessage);
+      toast.error(error instanceof ConvexError ? error.data : errorMessage);
     } finally {
       setIsSubmitting(false);
     }

@@ -1,13 +1,16 @@
 // Usado só pelos testes (convex-test). Arquivos com mais de um ponto no nome,
 // como este e os *.test.js, não são publicados pelo Convex.
 import { convexTest } from "convex-test";
+import rateLimiter from "@convex-dev/rate-limiter/test";
 import { api } from "./_generated/api";
 import schema from "./schema";
 
 export const modules = import.meta.glob("./**/*.*s");
 
 export function setupTest() {
-  return convexTest(schema, modules);
+  const t = convexTest(schema, modules);
+  rateLimiter.register(t); // componente usado em convex/lib/rateLimits.js
+  return t;
 }
 
 // Cria um usuário logado simulado (e o registro dele na tabela users).
