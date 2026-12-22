@@ -14,7 +14,7 @@ export default function DashboardLayout({ children }) {
   const { isAuthenticated } = useConvexAuth();
   const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const creatingUser = useRef(false);
+  const syncingUser = useRef(false);
 
   const createUser = useMutation(api.users.createUser);
   const currentUser = useQuery(
@@ -28,25 +28,34 @@ export default function DashboardLayout({ children }) {
     }
   }, [isSignedIn, isLoaded, router]);
 
-  // Cria o registro no Convex no primeiro acesso. Só roda quando o Convex já
-  // recebeu o token do Clerk (isAuthenticated) e a busca terminou sem achar
-  // o usuário (null; undefined significa "ainda carregando").
+  // Cria o registro no Convex no primeiro acesso e mantém o e-mail e a foto
+  // iguais aos do Clerk (ex.: a pessoa trocou o e-mail no Clerk). Só roda
+  // quando o Convex já recebeu o token (isAuthenticated) e a busca terminou
+  // (undefined = ainda carregando; null = ainda sem cadastro).
+  const clerkEmail = user?.primaryEmailAddress?.emailAddress;
+  const clerkImage = user?.imageUrl;
   useEffect(() => {
-    if (!isAuthenticated || !user || currentUser !== null) return;
-    if (creatingUser.current) return;
+    if (!isAuthenticated || !user || currentUser === undefined) return;
+    if (syncingUser.current) return;
     // conta sendo excluída em Configurações: não recriar o perfil
     if (sessionStorage.getItem("deletingAccount")) return;
 
-    creatingUser.current = true;
+    const outOfSync =
+      currentUser === null ||
+      (clerkEmail && clerkEmail !== currentUser.email) ||
+      (clerkImage && clerkImage !== currentUser.profileImage);
+    if (!outOfSync) return;
+
+    syncingUser.current = true;
     const fullName = [user.firstName, user.lastName].filter(Boolean).join(" ");
     createUser({
-      email: user.primaryEmailAddress?.emailAddress || undefined,
+      email: clerkEmail || undefined,
       name: user.fullName || fullName || undefined,
-      profileImage: user.imageUrl || undefined,
+      profileImage: clerkImage || undefined,
     }).finally(() => {
-      creatingUser.current = false;
+      syncingUser.current = false;
     });
-  }, [isAuthenticated, user, currentUser, createUser]);
+  }, [isAuthenticated, user, currentUser, clerkEmail, clerkImage, createUser]);
 
   if (!isLoaded || !isSignedIn) {
     return <LoadingSpinner />;

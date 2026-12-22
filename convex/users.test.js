@@ -21,6 +21,39 @@ describe("createUser", () => {
     expect(users[0].email).toBe("ana@exemplo.com");
   });
 
+  test("nos próximos logins, atualiza o e-mail e a foto, mas não o nome", async () => {
+    const t = setupTest();
+    const ana = await createUser(t, "ana");
+    await ana.as.mutation(api.users.updateUser, { name: "Ana editada" });
+
+    // a pessoa trocou o e-mail e a foto no Clerk
+    const novoLogin = t.withIdentity({
+      subject: "ana",
+      email: "ana.nova@exemplo.com",
+      name: "Ana do Clerk",
+      pictureUrl: "https://img.clerk.com/nova.png",
+    });
+    const id = await novoLogin.mutation(api.users.createUser, {});
+    const user = await t.run((ctx) => ctx.db.get(ana.id));
+
+    expect(id).toBe(ana.id);
+    expect(user.email).toBe("ana.nova@exemplo.com");
+    expect(user.profileImage).toBe("https://img.clerk.com/nova.png");
+    expect(user.name).toBe("Ana editada");
+  });
+
+  test("o e-mail do token vale mais que o enviado pela página", async () => {
+    const t = setupTest();
+    const ana = await createUser(t, "ana");
+
+    await ana.as.mutation(api.users.createUser, {
+      email: "outra.pessoa@exemplo.com",
+    });
+    const user = await t.run((ctx) => ctx.db.get(ana.id));
+
+    expect(user.email).toBe("ana@exemplo.com");
+  });
+
   test("recusa quem não está logado", async () => {
     const t = setupTest();
     await expect(t.mutation(api.users.createUser, {})).rejects.toThrow(

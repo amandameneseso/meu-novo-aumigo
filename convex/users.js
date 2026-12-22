@@ -6,8 +6,11 @@ import { preferences as preferencesValidator } from "./lib/validators";
 import { deleteNotificationsAbout, notifyUser } from "./lib/notifications";
 import { OPEN_STATUSES, closedMessage, releasePet } from "./lib/adoption";
 
-// Cria (ou retorna) o registro do usuário logado. O clerkId vem do token,
-// nunca do cliente, então ninguém consegue criar um perfil em nome de outro.
+// Cria o registro do usuário logado no primeiro acesso e, nos seguintes,
+// mantém o e-mail e a foto iguais aos do Clerk (o e-mail é o contato que o
+// doador recebe). O nome não é sobrescrito: ele pode ser editado em
+// Configurações. O clerkId vem do token, nunca do cliente, então ninguém
+// consegue criar ou alterar o perfil de outra pessoa.
 export const createUser = mutation({
   args: {
     email: v.optional(v.string()),
@@ -16,6 +19,9 @@ export const createUser = mutation({
   },
   handler: async (ctx, args) => {
     const identity = await requireIdentity(ctx);
+    // o token do Clerk tem prioridade; os argumentos vêm do mesmo login
+    const email = identity.email ?? args.email;
+    const profileImage = identity.pictureUrl ?? args.profileImage;
 
     const existingUser = await ctx.db
       .query("users")
@@ -23,14 +29,25 @@ export const createUser = mutation({
       .first();
 
     if (existingUser) {
+      const changes = {};
+      if (email && email !== existingUser.email) changes.email = email;
+      if (profileImage && profileImage !== existingUser.profileImage) {
+        changes.profileImage = profileImage;
+      }
+      if (Object.keys(changes).length > 0) {
+        await ctx.db.patch(existingUser._id, {
+          ...changes,
+          updatedAt: Date.now(),
+        });
+      }
       return existingUser._id;
     }
 
     return await ctx.db.insert("users", {
       clerkId: identity.subject,
-      email: identity.email ?? args.email ?? "",
+      email: email ?? "",
       name: identity.name ?? args.name ?? "Usuário",
-      profileImage: identity.pictureUrl ?? args.profileImage,
+      profileImage,
       createdAt: Date.now(),
       updatedAt: Date.now(),
     });
