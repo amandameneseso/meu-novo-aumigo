@@ -6,6 +6,7 @@ import { ConvexClientProvider } from "@/providers/convexclientprovider";
 import { NextSSRPlugin } from "@uploadthing/react/next-ssr-plugin";
 import { extractRouterConfig } from "uploadthing/server";
 import { ourFileRouter } from "./api/uploadthing/core";
+import { clerkLocalization } from "@/lib/clerk";
 import {
   BASE_OPEN_GRAPH,
   DEFAULT_SHARE_IMAGE,
@@ -42,7 +43,7 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <ClerkProvider>
+    <ClerkProvider localization={clerkLocalization}>
       <html lang="pt-BR" className="scroll-smooth">
         <body
           className={`${inter.variable} ${bricolage.variable} bg-background-50 font-sans text-neutral-900 antialiased`}

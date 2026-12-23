@@ -1,57 +1,52 @@
 import { SignUp } from "@clerk/nextjs";
-import { PawPrint, ArrowLeft } from "lucide-react";
-import Link from "next/link";
+import { Check } from "lucide-react";
+import Image from "next/image";
+import AuthPage from "@/components/auth/auth-page";
+import { clerkAppearance } from "@/lib/clerk";
+
+export const metadata = { title: "Cadastre-se" };
+
+const BENEFITS = [
+  "Recomendações de pets com base nas suas preferências",
+  "Quem está doando entra em contato com você",
+  "Avisos sobre o andamento da sua solicitação",
+];
 
 export default function SignUpPage() {
   return (
-    <div className="flex min-h-screen items-center justify-center p-5">
-      <div className="w-full max-w-md space-y-8">
-        <div className="text-center">
-          <Link
-            href="/" 
-            className="mb-8 inline-flex items-center text-sm text-gray-600 hover:text-gray-900"
-          >
-            <ArrowLeft className="mr-2 size-4" />
-            Voltar ao início
-          </Link>
-
-          <div className="mb-4 flex justify-center">
-            <div className="flex size-16 items-center justify-center rounded-full bg-orange-500">
-              <PawPrint className="size-8 text-white" />
-            </div>
+    <AuthPage
+      panelClassName="bg-sage justify-center pb-16"
+      panel={
+        <>
+          <div className="flex w-full max-w-[480px] flex-col gap-5">
+            <h2 className="font-heading text-3xl leading-tight font-bold">
+              Com a sua conta, você tem
+            </h2>
+            <ul className="flex flex-col gap-3.5 text-lg">
+              {BENEFITS.map((benefit) => (
+                <li key={benefit} className="flex gap-3">
+                  <Check
+                    className="mt-0.5 size-6 shrink-0"
+                    aria-hidden="true"
+                  />
+                  {benefit}
+                </li>
+              ))}
+            </ul>
           </div>
-
-          <h1 className="text-3xl font-bold text-gray-900">
-            Caramelos Carentes
-          </h1>
-          <p className="mt-2">Bem-vindo! Registre-se e encontre seu mais novo amigo aqui.</p>
-        </div>
-
-        {/* Sign up component */}
-        <div className="flex justify-center">
-          <SignUp />
-        </div>
-
-        {/* Features */}
-        <div className="space-y-4 text-center">
-          <p className="text-sm text-gray-500">O que você receberá:</p>
-
-          <div className="grid grid-cols-1 gap-2 text-sm text-gray-600">
-            <div className="flex items-center justify-center space-x-2">
-              <div className="size-2 rounded-full bg-orange-500"></div>
-              <span>Recomendações personalizadas de animais de estimação</span>
-            </div>
-            <div className="flex items-center justify-center space-x-2">
-              <div className="size-2 rounded-full bg-orange-500"></div>
-              <span>Contato direto com quem está doando</span>
-            </div>
-            <div className="flex items-center justify-center space-x-2">
-              <div className="size-2 rounded-full bg-orange-500"></div>
-              <span>Acompanhamento e notificações da sua inscrição</span>
-            </div>
+          <div className="relative h-[420px] max-h-[42vh] w-full max-w-[400px] overflow-hidden rounded-t-full rounded-b-[10px]">
+            <Image
+              src="/images/hero-vira-lata.jpg"
+              alt="Filhote de vira-lata caramelo sentado na calçada"
+              fill
+              sizes="440px"
+              className="object-cover object-[45%_70%]"
+            />
           </div>
-        </div>
-      </div>
-    </div>
+        </>
+      }
+    >
+      <SignUp appearance={clerkAppearance} signInUrl="/sign-in" />
+    </AuthPage>
   );
 }

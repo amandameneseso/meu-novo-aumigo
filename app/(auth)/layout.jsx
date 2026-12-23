@@ -1,5 +1,5 @@
-import React from "react";
+import { figtree } from "@/app/fonts";
 
 export default function AuthLayout({ children }) {
-    return <div>{children}</div>;
+  return <div className={figtree.className}>{children}</div>;
 }
