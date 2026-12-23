@@ -25,7 +25,7 @@ export default function PetGallery({ images = [], name }) {
             }
             fill
             preload
-            sizes="(max-width: 1024px) 100vw, 530px"
+            sizes="(max-width: 1024px) 100vw, 440px"
             className="object-cover"
             onError={() => setFailed((list) => [...list, image])}
           />
@@ -46,7 +46,7 @@ export default function PetGallery({ images = [], name }) {
               aria-label={`Ver foto ${index + 1}`}
               aria-pressed={index === selected}
               className={cn(
-                "bg-background-100 relative size-18 overflow-hidden rounded-[10px] border-3 sm:size-22",
+                "bg-background-100 relative size-16 overflow-hidden rounded-[10px] border-3 sm:size-20",
                 index === selected
                   ? "border-ink-900"
                   : "hover:border-ink-300 border-transparent",
@@ -56,7 +56,7 @@ export default function PetGallery({ images = [], name }) {
                 src={src}
                 alt=""
                 fill
-                sizes="88px"
+                sizes="80px"
                 className="object-cover"
               />
             </button>

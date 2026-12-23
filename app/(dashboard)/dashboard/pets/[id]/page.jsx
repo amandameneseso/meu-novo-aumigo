@@ -13,6 +13,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { api } from "@/convex/_generated/api";
 import { signInHref } from "@/lib/public-routes";
 import { buttonClass, textLinkClass } from "@/lib/styles";
+import { cn } from "@/lib/utils";
 
 const OTHER_PETS = 4;
 
@@ -20,7 +21,7 @@ const pageClass = `${figtree.className} text-ink-900 min-h-[calc(100vh-76px)] bg
 const wrapClass = "mx-auto max-w-[1120px] px-5 pt-4 pb-20 md:px-8";
 const sectionTitleClass = "font-heading text-2xl leading-tight font-bold";
 const linkClass = `${textLinkClass} text-primary-700 hover:text-ink-900`;
-const wideButtonClass = `${buttonClass} min-h-14 w-full text-center text-lg`;
+const wideButtonClass = cn(buttonClass, "min-h-12 w-full text-center");
 
 // só a primeira letra maiúscula: "bolinha de neve" vira "Bolinha de neve"
 const displayName = (name) => name.charAt(0).toUpperCase() + name.slice(1);
@@ -47,7 +48,7 @@ function Facts({ items }) {
       {items.map(([label, value]) => (
         <div
           key={label}
-          className="border-ink-100 flex justify-between gap-4 border-b py-3"
+          className="border-ink-100 flex justify-between gap-4 border-b py-2.5 text-[15px]"
         >
           <dt className="text-ink-600">{label}</dt>
           <dd className="min-w-0 text-right font-semibold break-words first-letter:uppercase">
@@ -239,22 +240,22 @@ export default function PetPage() {
           Voltar
         </button>
 
-        <div className="grid gap-10 lg:grid-cols-2 lg:gap-16">
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,440px)_1fr] lg:gap-16">
           <PetGallery key={pet._id} images={pet.images} name={pet.name} />
 
           <div className="flex min-w-0 flex-col gap-6">
             <div className="flex flex-col gap-2">
-              <h1 className="font-heading text-[clamp(36px,4.4vw,52px)] leading-[1.05] font-bold tracking-[-0.02em] break-words">
+              <h1 className="font-heading text-[clamp(32px,3.6vw,44px)] leading-[1.05] font-bold tracking-[-0.02em] break-words">
                 {/* espaço fixo: o artigo não fica sozinho no fim da linha */}
                 Oi, eu sou {article}
                 {"\u00a0"}
                 {displayName(pet.name)}!
               </h1>
-              <p className={`text-lg font-semibold ${status.className}`}>
+              <p className={`font-semibold ${status.className}`}>
                 {status.text}
               </p>
             </div>
-            <p className="text-lg leading-relaxed break-words whitespace-pre-line">
+            <p className="leading-relaxed break-words whitespace-pre-line">
               {pet.description}
             </p>
             <Facts
@@ -285,7 +286,7 @@ export default function PetPage() {
           </div>
         </div>
 
-        <div className="mt-16 grid gap-12 lg:grid-cols-2 lg:gap-16">
+        <div className="mt-16 grid gap-12 lg:grid-cols-[minmax(0,440px)_1fr] lg:gap-16">
           <section className="flex min-w-0 flex-col gap-5">
             <h2 className={sectionTitleClass}>Convivência e cuidados</h2>
             <Facts
