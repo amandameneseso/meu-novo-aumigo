@@ -13,12 +13,8 @@ import PetFilters, {
   filterPets,
 } from "@/components/feed/pet-filters";
 import PetTile, { PetTileSkeleton } from "@/components/pet-tile";
+import { buttonClass, containerClass, textLinkClass } from "@/lib/styles";
 
-const containerClass = "mx-auto max-w-7xl px-5 md:px-8";
-const buttonClass =
-  "bg-ink-900 hover:bg-ink-600 inline-flex min-h-13 items-center justify-center rounded-[10px] px-7 font-semibold text-white transition-colors";
-const textLinkClass =
-  "inline-flex min-h-11 items-center font-semibold underline underline-offset-4";
 const petGridClass =
   "grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 md:gap-x-7 md:gap-y-10";
 

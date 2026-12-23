@@ -4,6 +4,7 @@ import DonationForm from "./donation-form";
 import LandingHeader from "./landing-header";
 import LandingLogo from "./landing-logo";
 import LatestPets from "./latest-pets";
+import { buttonClass, containerClass, textLinkClass } from "@/lib/styles";
 
 // Números da plataforma. A seção só aparece quando houver números reais aqui.
 // Exemplo: { value: "120", label: "famílias conectadas" }
@@ -69,12 +70,6 @@ const FOOTER_COLUMNS = [
     ],
   },
 ];
-
-const containerClass = "mx-auto max-w-7xl px-5 md:px-8";
-const buttonClass =
-  "bg-ink-900 hover:bg-ink-600 inline-flex min-h-13 items-center justify-center rounded-[10px] px-7 font-semibold text-white transition-colors";
-const textLinkClass =
-  "inline-flex min-h-11 items-center font-semibold underline underline-offset-4";
 
 function SectionHeading({ title, children }) {
   return (

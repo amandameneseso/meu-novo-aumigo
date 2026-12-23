@@ -1,58 +1,197 @@
 "use client";
 
-import LoadingSpinner from "@/components/loading-spinner";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import ApplicationStatusBadge from "@/components/application-status-badge";
-import PetStatusBadge from "@/components/pet-status-badge";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
-import { api } from "@/convex/_generated/api";
 import { useQuery } from "convex/react";
-import {
-  Activity,
-  ArrowLeft,
-  Calendar,
-  Home,
-  MapPin,
-  PawPrint,
-  Stethoscope,
-  User,
-  Users,
-  Weight,
-  ShieldPlus,
-} from "lucide-react";
-import Image from "next/image";
+import { ArrowLeft, User } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useState } from "react";
+import { figtree } from "@/app/fonts";
+import ApplicationStatusBadge from "@/components/application-status-badge";
+import LoadingSpinner from "@/components/loading-spinner";
+import PetGallery from "@/components/pet-gallery";
+import PetTile from "@/components/pet-tile";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { api } from "@/convex/_generated/api";
 import { signInHref } from "@/lib/public-routes";
+import { buttonClass, textLinkClass } from "@/lib/styles";
 
-export default function Pet() {
+const OTHER_PETS = 4;
+
+const pageClass = `${figtree.className} text-ink-900 min-h-[calc(100vh-76px)] bg-white`;
+const wrapClass = "mx-auto max-w-[1120px] px-5 pt-4 pb-20 md:px-8";
+const sectionTitleClass = "font-heading text-2xl leading-tight font-bold";
+const linkClass = `${textLinkClass} text-primary-700 hover:text-ink-900`;
+const wideButtonClass = `${buttonClass} min-h-14 w-full text-center text-lg`;
+
+// só a primeira letra maiúscula: "bolinha de neve" vira "Bolinha de neve"
+const displayName = (name) => name.charAt(0).toUpperCase() + name.slice(1);
+
+const yesNo = (value) => (value ? "Sim" : "Não");
+const formatBRL = (value) =>
+  value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+// Situação do pet, em uma frase. O processo de adoção tem prioridade sobre a
+// disponibilidade, como no PetStatusBadge.
+function petStatus(pet) {
+  if (pet.adoptionState === "adotado")
+    return { text: "Já encontrou um lar", className: "text-ink-600" };
+  if (pet.adoptionState === "em_processo")
+    return { text: "Em processo de adoção", className: "text-amber-800" };
+  if (!pet.isAvailable)
+    return { text: "Indisponível para adoção", className: "text-ink-600" };
+  return { text: "Disponível para adoção", className: "text-secondary-700" };
+}
+
+function Facts({ items }) {
+  return (
+    <dl className="border-ink-100 border-t">
+      {items.map(([label, value]) => (
+        <div
+          key={label}
+          className="border-ink-100 flex justify-between gap-4 border-b py-3"
+        >
+          <dt className="text-ink-600">{label}</dt>
+          <dd className="min-w-0 text-right font-semibold break-words first-letter:uppercase">
+            {value}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+// O que a pessoa pode fazer: editar (dono), acompanhar o pedido já enviado,
+// entrar (visitante) ou pedir para adotar.
+function PetActions({ pet, article, currentUser, application }) {
+  if (currentUser && pet.ownerId === currentUser._id) {
+    return (
+      <Link
+        href={`/dashboard/pets/${pet._id}/edit`}
+        className={wideButtonClass}
+      >
+        Editar detalhes do pet
+      </Link>
+    );
+  }
+
+  // ainda buscando se já existe um pedido: não oferecer o botão antes da hora
+  if (currentUser && application === undefined) {
+    return (
+      <div className="bg-background-100 h-14 animate-pulse rounded-[10px]" />
+    );
+  }
+
+  const applicationBox = application && (
+    <div className="border-ink-100 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-[10px] border p-5">
+      <div className="flex flex-col items-start gap-1.5">
+        <p className="font-semibold">Seu pedido de adoção</p>
+        <ApplicationStatusBadge status={application.status} />
+        <p className="text-ink-600">
+          Enviado em{" "}
+          {new Date(application.createdAt).toLocaleDateString("pt-BR")}
+        </p>
+      </div>
+      <Link
+        href={`/dashboard/applications/${application._id}`}
+        className={linkClass}
+      >
+        Ver solicitação
+      </Link>
+    </div>
+  );
+
+  // depois de cancelada ou encerrada, a pessoa pode pedir de novo
+  const canApplyAgain =
+    !application || ["cancelada", "encerrada"].includes(application.status);
+  if (!canApplyAgain) return applicationBox;
+
+  if (pet.adoptionState || !pet.isAvailable) {
+    return (
+      <>
+        {applicationBox}
+        <Link href="/dashboard/discover" className={wideButtonClass}>
+          Ver outros pets
+        </Link>
+      </>
+    );
+  }
+
+  const adoptHref = `/dashboard/pets/${pet._id}/adopt`;
+  return (
+    <>
+      {applicationBox}
+      <div className="flex flex-col gap-2">
+        {/* visitante: entra (ou cria a conta) e volta para o formulário */}
+        <Link
+          href={currentUser ? adoptHref : signInHref(adoptHref)}
+          className={wideButtonClass}
+        >
+          {currentUser ? (
+            <span>
+              Quero adotar {article} {displayName(pet.name)}
+            </span>
+          ) : (
+            "Entrar para adotar"
+          )}
+        </Link>
+        <p className="text-ink-600">
+          {currentUser
+            ? "Seu pedido vai direto para quem está doando."
+            : "Para enviar o pedido, você precisa de uma conta."}
+        </p>
+      </div>
+    </>
+  );
+}
+
+function OtherPets({ petId, isSignedIn }) {
+  // com login, as recomendações (que já deixam de fora os pets da própria
+  // pessoa); sem login, os mais recentes
+  const recommended = useQuery(
+    api.pets.getRecommendedPets,
+    isSignedIn ? {} : "skip",
+  );
+  const latest = useQuery(
+    api.pets.getLatestPets,
+    isSignedIn ? "skip" : { limit: OTHER_PETS + 1 },
+  );
+  const pets = (isSignedIn ? recommended : latest)
+    ?.filter((pet) => pet._id !== petId && !pet.myApplication)
+    .slice(0, OTHER_PETS);
+
+  if (!pets?.length) return null;
+
+  return (
+    <section className="mt-20 flex flex-col gap-7">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+        <h2 className="font-heading text-[32px] leading-tight font-bold">
+          Conheça também
+        </h2>
+        <Link href="/dashboard/discover" className={linkClass}>
+          Ver todos os pets
+        </Link>
+      </div>
+      <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:gap-x-7 lg:grid-cols-4">
+        {pets.map((pet) => (
+          <PetTile key={pet._id} pet={pet} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export default function PetPage() {
   const { id } = useParams();
   const router = useRouter();
-  const [selectedImageIndex, setSelectedImageIndex] = useState(0);
-  const [imageError, setImageError] = useState(false);
 
   const currentUser = useQuery(api.users.getCurrentUser);
-  const pet = useQuery(api.pets.getPetById, { id: id });
+  const pet = useQuery(api.pets.getPetById, { id });
   const owner = useQuery(
     api.users.getUserById,
     pet?.ownerId ? { id: pet.ownerId } : "skip",
   );
   const application = useQuery(
     api.applications.getApplicationByPetAndApplicant,
-    currentUser?._id && pet?._id
-      ? {
-          petId: pet._id,
-        }
-      : "skip",
+    currentUser?._id && pet?._id ? { petId: pet._id } : "skip",
   );
 
   // undefined = ainda carregando; null = o pet não existe mais.
@@ -63,371 +202,149 @@ export default function Pet() {
 
   if (!pet) {
     return (
-      <div className="mx-auto max-w-xl p-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>Pet indisponível</CardTitle>
-            <CardDescription>
-              Este pet foi removido do site pelo doador.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button asChild>
-              <Link href="/dashboard/discover">Ver outros pets</Link>
-            </Button>
-          </CardContent>
-        </Card>
+      <div className={pageClass}>
+        <div className={`${wrapClass} flex flex-col items-start gap-4 pt-16`}>
+          <h1 className="font-heading text-[40px] leading-tight font-bold">
+            Pet indisponível
+          </h1>
+          <p className="text-lg">Este pet foi removido do site pelo doador.</p>
+          <Link href="/dashboard/discover" className={`${buttonClass} mt-2`}>
+            Ver outros pets
+          </Link>
+        </div>
       </div>
     );
   }
 
-  const isOwner = !!currentUser && pet.ownerId === currentUser._id;
-  const adoptHref = `/dashboard/pets/${pet._id}/adopt`;
-
-  const getActionButton = () => {
-    if (isOwner) {
-      return (
-        <Link href={`/dashboard/pets/${pet._id}/edit`}>
-          <Button className="w-full">Editar detalhes do pet</Button>
-        </Link>
-      );
-    }
-
-    const applicationLink = (text) => (
-      <Link href={`/dashboard/applications/${application._id}`}>
-        <Button className="w-full">{text}</Button>
-      </Link>
-    );
-    const disabled = (text, variant = "secondary") => (
-      <Button className="w-full" variant={variant} disabled>
-        {text}
-      </Button>
-    );
-
-    switch (application?.status) {
-      case "pendente":
-        return disabled("Aguardando resposta");
-      case "aprovada":
-        return applicationLink("Solicitação aprovada: ver detalhes");
-      case "concluida":
-        return applicationLink("Adoção concluída: ver detalhes");
-      case "rejeitada":
-        return disabled("Solicitação rejeitada", "destructive");
-    }
-
-    // sem solicitação, ou a última foi cancelada/encerrada
-    if (pet.adoptionState === "adotado")
-      return disabled("Este pet já foi adotado");
-    if (pet.adoptionState === "em_processo")
-      return disabled("Em processo de adoção");
-    if (!pet.isAvailable) return disabled("Indisponível para adoção");
-    // visitante: entra (ou cria a conta) e volta direto para o formulário
-    if (!currentUser) {
-      return (
-        <div className="w-full space-y-2 text-center">
-          <Link href={signInHref(adoptHref)}>
-            <Button className="w-full">Entrar para adotar</Button>
-          </Link>
-          <p className="text-sm text-gray-500">
-            Para enviar a solicitação, você precisa de uma conta.
-          </p>
-        </div>
-      );
-    }
-    return (
-      <Link href={adoptHref}>
-        <Button className="w-full">Começar adoção</Button>
-      </Link>
-    );
+  // quem abriu o link direto (WhatsApp, Google) não tem para onde voltar
+  const goBack = () => {
+    if (window.history.length > 1) router.back();
+    else router.push("/dashboard/discover");
   };
 
+  const isOwner = !!currentUser && pet.ownerId === currentUser._id;
+  const article = pet.gender === "Fêmea" ? "a" : "o";
+  const status = petStatus(pet);
+  const hasFee = pet.adoptionFee !== undefined && pet.adoptionFee !== null;
+
   return (
-    <div className="p-6 text-sm xl:text-base">
-      <div className="mb-2">
-        <Button variant="ghost" onClick={() => router.back()} className="mb-4">
-          <ArrowLeft className="mr-2 size-4" />
+    <div className={pageClass}>
+      <div className={wrapClass}>
+        <button
+          type="button"
+          onClick={goBack}
+          className={`${linkClass} mb-4 gap-1.5`}
+        >
+          <ArrowLeft className="size-4" aria-hidden="true" />
           Voltar
-        </Button>
-      </div>
+        </button>
 
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-4">
-        {/* imagens */}
-        <div className="lg:col-span-2">
-          <Card>
-            <CardContent>
-              <div className="relative aspect-video overflow-hidden rounded-lg bg-gray-100">
-                {pet.images && pet.images.length > 0 && !imageError ? (
-                  <Image
-                    src={pet.images[selectedImageIndex]}
-                    alt={pet.name}
-                    fill
-                    // height={500}
-                    // width={500}
-                    className="h-auto w-full rounded-lg object-contain"
-                    onError={() => setImageError(true)}
-                  />
-                ) : (
-                  <div className="flex size-full items-center justify-center">
-                    <PawPrint className="size-24 text-gray-300" />
-                  </div>
-                )}
+        <div className="grid gap-10 lg:grid-cols-2 lg:gap-16">
+          <PetGallery key={pet._id} images={pet.images} name={pet.name} />
 
-                <div className="absolute top-4 right-4">
-                  <PetStatusBadge pet={pet} />
-                </div>
-              </div>
+          <div className="flex min-w-0 flex-col gap-6">
+            <div className="flex flex-col gap-2">
+              <h1 className="font-heading text-[clamp(36px,4.4vw,52px)] leading-[1.05] font-bold tracking-[-0.02em] break-words">
+                {/* espaço fixo: o artigo não fica sozinho no fim da linha */}
+                Oi, eu sou {article}
+                {"\u00a0"}
+                {displayName(pet.name)}!
+              </h1>
+              <p className={`text-lg font-semibold ${status.className}`}>
+                {status.text}
+              </p>
+            </div>
+            <p className="text-lg leading-relaxed break-words whitespace-pre-line">
+              {pet.description}
+            </p>
+            <Facts
+              items={[
+                ["Raça", pet.breed],
+                ["Idade", `${pet.age} ${pet.age === 1 ? "ano" : "anos"}`],
+                ["Sexo", pet.gender],
+                ["Porte", pet.size],
+                ["Cidade", pet.location],
+                ...(hasFee
+                  ? [
+                      [
+                        "Taxa de adoção",
+                        pet.adoptionFee > 0
+                          ? formatBRL(pet.adoptionFee)
+                          : "Sem taxa",
+                      ],
+                    ]
+                  : []),
+              ]}
+            />
+            <PetActions
+              pet={pet}
+              article={article}
+              currentUser={currentUser}
+              application={application}
+            />
+          </div>
+        </div>
 
-              {/* thumbnails */}
-              {pet.images && pet.images.length > 1 && (
-                <div className="flex space-x-2 overflow-x-auto p-4">
-                  {pet.images.map((image, index) => (
-                    <button
-                      key={index}
-                      onClick={() => setSelectedImageIndex(index)}
-                      className={`size-16 shrink-0 cursor-pointer overflow-hidden rounded-lg border-2 ${selectedImageIndex === index ? "border-orange-500" : "border-gray-200"} `}
-                    >
-                      <Image
-                        src={image}
-                        alt={`${pet.name} ${index + 1}`}
-                        width={64}
-                        height={64}
-                        className="size-full object-cover"
-                      />
-                    </button>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
+        <div className="mt-16 grid gap-12 lg:grid-cols-2 lg:gap-16">
+          <section className="flex min-w-0 flex-col gap-5">
+            <h2 className={sectionTitleClass}>Convivência e cuidados</h2>
+            <Facts
+              items={[
+                ["Nível de atividade", pet.activityLevel],
+                ["Sociável com crianças", yesNo(pet.goodWithKids)],
+                ["Sociável com animais", yesNo(pet.goodWithPets)],
+                [`Adestrad${article}`, yesNo(pet.isHouseTrained)],
+                [`Castrad${article}`, yesNo(pet.isCastrado)],
+              ]}
+            />
+          </section>
 
-          <div className="mt-6 space-y-6">
-            {/* Owner info */}
-            {owner && !isOwner && (
-              <Card>
-                <CardHeader>
-                  <CardTitle>Protetor</CardTitle>
-                </CardHeader>
-
-                <CardContent className="space-y-4">
-                  <div className="flex items-center space-x-3">
-                    <Avatar className="size-12">
-                      <AvatarImage src={owner.profileImage} />
-                      <AvatarFallback>
-                        <User className="size-6" />
-                      </AvatarFallback>
-                    </Avatar>
-
-                    <div>
-                      <p className="font-medium">{owner.name}</p>
-                      <p className="text-sm">{owner.location}</p>
-                    </div>
-                  </div>
-
-                  {owner.bio && (
-                    <p className="text-sm text-gray-700">{owner.bio}</p>
-                  )}
-
-                  {/* o contato do protetor não é mostrado: quando ele aprova
-                      uma solicitação, é ele quem entra em contato */}
-                  <div className="flex w-full items-center justify-center">
-                    <Link href={`/dashboard/users/${owner._id}`}>
-                      <Button variant="outline" className="mb-4">
-                        Ver perfil
-                      </Button>
-                    </Link>
-                  </div>
-                </CardContent>
-              </Card>
+          <div className="flex min-w-0 flex-col gap-12">
+            {pet.medicalInfo && (
+              <section className="flex flex-col gap-3">
+                <h2 className={sectionTitleClass}>Saúde</h2>
+                <p className="text-[17px] leading-relaxed break-words whitespace-pre-line">
+                  {pet.medicalInfo}
+                </p>
+              </section>
             )}
 
-            {/* status da solicitação */}
-            {application && (
-              <Card>
-                <CardHeader>
-                  <CardTitle>Status da solicitação</CardTitle>
-                </CardHeader>
-
-                <CardContent className="space-y-3">
-                  <ApplicationStatusBadge status={application.status} />
-                  <p className="text-sm text-gray-600">
-                    Enviada em{" "}
-                    {new Date(application.createdAt).toLocaleDateString()}
+            {/* o contato não é mostrado: quando aprova uma solicitação, é o
+                doador quem entra em contato */}
+            {owner && !isOwner && (
+              <section className="flex flex-col gap-4">
+                <h2 className={sectionTitleClass}>Quem está doando</h2>
+                <div className="flex items-center gap-4">
+                  <Avatar className="size-14">
+                    <AvatarImage src={owner.profileImage} alt="" />
+                    <AvatarFallback className="bg-primary-200">
+                      <User className="size-6" aria-hidden="true" />
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="min-w-0">
+                    <p className="text-lg font-semibold break-words">
+                      {owner.name}
+                    </p>
+                    <p className="text-ink-600">{owner.location}</p>
+                  </div>
+                </div>
+                {owner.bio && (
+                  <p className="text-[17px] leading-relaxed break-words">
+                    {owner.bio}
                   </p>
-                  <Button variant="outline" asChild>
-                    <Link href={`/dashboard/applications/${application._id}`}>
-                      Ver solicitação
-                    </Link>
-                  </Button>
-                </CardContent>
-              </Card>
+                )}
+                <Link
+                  href={`/dashboard/users/${owner._id}`}
+                  className={`${linkClass} self-start`}
+                >
+                  Ver perfil
+                </Link>
+              </section>
             )}
           </div>
         </div>
 
-        {/* detalhes do pet */}
-        <Card className="lg:col-span-2">
-          <CardHeader className="capitalize">
-            <CardTitle className="text-2xl">{pet.name}</CardTitle>
-            <CardDescription className="text-lg">
-              {pet.breed} &middot; {pet.type}
-            </CardDescription>
-          </CardHeader>
-
-          <CardContent className="space-y-6">
-            {/* informações básicas */}
-            <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-              <div className="flex items-center space-x-2">
-                <Calendar className="size-4 text-gray-500" />
-                <div>
-                  <p className="text-sm text-gray-500">Idade</p>
-                  <p className="font-medium">
-                    {pet.age} {pet.age === 1 ? "ano" : "anos"}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center space-x-2">
-                <Weight className="size-4 text-gray-500" />
-                <div>
-                  <p className="text-sm text-gray-500">Tamanho</p>
-                  <p className="font-medium capitalize">{pet.size}</p>
-                </div>
-              </div>
-
-              <div className="flex items-center space-x-2">
-                <User className="size-4 text-gray-500" />
-                <div>
-                  <p className="text-sm text-gray-500">Gênero</p>
-                  <p className="font-medium capitalize">{pet.gender}</p>
-                </div>
-              </div>
-
-              <div className="flex items-center space-x-2">
-                <MapPin className="size-4 text-gray-500" />
-                <div>
-                  <p className="text-sm text-gray-500">Localização</p>
-                  <p className="font-medium capitalize">{pet.location}</p>
-                </div>
-              </div>
-            </div>
-
-            <Separator />
-
-            {/* características */}
-            <div>
-              <h3 className="mb-4 font-semibold">Características</h3>
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <div className="flex items-center space-x-3">
-                  <div className="rounded bg-orange-100 p-2">
-                    <Activity className="size-5 text-orange-500" />
-                  </div>
-
-                  <div>
-                    <p className="font-medium">Nível de atividade</p>
-                    <p className="text-sm text-gray-600 capitalize">
-                      {pet.activityLevel}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center space-x-3">
-                  <div className="rounded bg-blue-100 p-2">
-                    <Users className="size-5 text-blue-500" />
-                  </div>
-
-                  <div>
-                    <p className="font-medium">Sociável com crianças</p>
-                    <p className="text-sm text-gray-600 capitalize">
-                      {pet.goodWithKids ? "Sim" : "Não"}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center space-x-3">
-                  <div className="rounded bg-pink-100 p-2">
-                    <PawPrint className="size-5 text-pink-500" />
-                  </div>
-
-                  <div>
-                    <p className="font-medium">Sociável com animais</p>
-                    <p className="text-sm text-gray-600 capitalize">
-                      {pet.goodWithPets ? "Sim" : "Não"}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center space-x-3">
-                  <div className="rounded bg-green-100 p-2">
-                    <Home className="size-5 text-green-500" />
-                  </div>
-
-                  <div>
-                    <p className="font-medium">Adestrado</p>
-                    <p className="text-sm text-gray-600 capitalize">
-                      {pet.isHouseTrained ? "Sim" : "Não"}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center space-x-3">
-                  <div className="rounded bg-yellow-100 p-2">
-                    <ShieldPlus className="size-5 text-yellow-500" />
-                  </div>
-
-                  <div>
-                    <p className="font-medium">Castrado</p>
-                    <p className="text-sm text-gray-600 capitalize">
-                      {pet.isCastrado ? "Sim" : "Não"}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <Separator />
-
-            {/* descrição */}
-            <div>
-              <h3 className="mb-3 font-semibold">História de {pet.name}</h3>
-              <p className="leading-relaxed text-gray-700">{pet.description}</p>
-            </div>
-
-            {/* informações médicas */}
-            {pet.medicalInfo && (
-              <>
-                <Separator />
-                <div>
-                  <h3 className="mb-3 flex items-center font-semibold">
-                    <Stethoscope className="mr-2 size-5 text-red-500" />
-                    Informações médicas
-                  </h3>
-                  <p className="leading-relazed text-gray-700">
-                    {pet.medicalInfo}
-                  </p>
-                </div>
-              </>
-            )}
-
-            {/* taxa de adoção */}
-            {pet.adoptionFee !== undefined && pet.adoptionFee !== null && (
-              <>
-                <Separator />
-                <div>
-                  <h3 className="mb-3 font-semibold">Taxa de adoção</h3>
-                  <p className="text-2xl font-bold text-orange-500">
-                    {new Intl.NumberFormat("pt-BR", {
-                      style: "currency",
-                      currency: "BRL",
-                    }).format(pet.adoptionFee)}
-                  </p>
-                </div>
-              </>
-            )}
-            <div className="flex w-full items-center justify-center">
-              {getActionButton()}
-            </div>
-          </CardContent>
-        </Card>
+        <OtherPets petId={pet._id} isSignedIn={!!currentUser} />
       </div>
     </div>
   );
