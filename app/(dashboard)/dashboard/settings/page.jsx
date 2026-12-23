@@ -258,14 +258,14 @@ export default function SettingsPage() {
 
             <div>
               <Label htmlFor="bio" className="mb-2">
-                Bio
+                Bio (opcional)
               </Label>
               <Textarea
                 id="bio"
                 value={profileData.bio}
                 onChange={(e) => handleProfileChange("bio", e.target.value)}
                 maxLength={LIMITS.bio}
-                placeholder="Conte-nos sobre você...."
+                placeholder="Conte um pouco sobre você"
                 rows={4}
               />
             </div>
