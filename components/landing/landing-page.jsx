@@ -99,7 +99,7 @@ export default function LandingPage() {
             className={`${containerClass} flex flex-col lg:flex-row lg:items-end lg:gap-16`}
           >
             <div className="flex flex-1 flex-col gap-6 pt-14 pb-10 lg:self-center lg:py-18">
-              <h1 className="font-heading text-[clamp(44px,6vw,84px)] leading-none font-bold tracking-[-0.025em] text-balance">
+              <h1 className="font-heading text-[clamp(38px,5vw,68px)] leading-none font-bold tracking-[-0.025em] text-balance">
                 Dê a uma vida uma segunda chance
               </h1>
               <p className="max-w-[460px] text-lg md:text-xl">
