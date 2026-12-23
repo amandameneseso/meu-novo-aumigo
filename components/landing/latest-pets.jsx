@@ -2,10 +2,9 @@
 
 import { useState } from "react";
 import { useQuery } from "convex/react";
-import Image from "next/image";
 import Link from "next/link";
-import { PawPrint } from "lucide-react";
 import { api } from "@/convex/_generated/api";
+import PetTile, { PetTileSkeleton } from "@/components/pet-tile";
 
 const COUNT = 4;
 const NEW_FOR_DAYS = 7;
@@ -26,10 +25,7 @@ export default function LatestPets() {
     return (
       <div className={gridClass} aria-busy="true">
         {Array.from({ length: COUNT }, (_, i) => (
-          <div key={i} className="flex flex-col gap-4">
-            <div className="bg-background-100 aspect-square animate-pulse rounded-[10px]" />
-            <div className="h-28" />
-          </div>
+          <PetTileSkeleton key={i} />
         ))}
       </div>
     );
@@ -52,48 +48,11 @@ export default function LatestPets() {
   return (
     <div className={gridClass}>
       {pets.map((pet) => (
-        <Link
+        <PetTile
           key={pet._id}
-          href={`/dashboard/pets/${pet._id}`}
-          className="group flex min-w-0 flex-col gap-4"
-        >
-          <div className="bg-background-100 relative aspect-square overflow-hidden rounded-[10px]">
-            {pet.images?.[0] ? (
-              <Image
-                src={pet.images[0]}
-                alt={pet.name}
-                fill
-                sizes="(max-width: 1024px) 50vw, 300px"
-                className="object-cover"
-              />
-            ) : (
-              <div className="flex size-full items-center justify-center">
-                <PawPrint
-                  className="size-14 text-neutral-300"
-                  aria-hidden="true"
-                />
-              </div>
-            )}
-            {pet.createdAt >= newSince && (
-              <span className="absolute top-3 left-3 rounded-md bg-white px-2.5 py-0.5 text-sm font-semibold">
-                Novo
-              </span>
-            )}
-          </div>
-          <div className="text-ink-600 flex flex-col gap-0.5">
-            <h3 className="font-heading text-ink-900 text-xl leading-snug font-bold break-words md:text-[22px]">
-              {pet.name}
-            </h3>
-            <span>
-              {pet.breed}, {pet.age} {pet.age === 1 ? "ano" : "anos"}, porte{" "}
-              {pet.size.toLowerCase()}
-            </span>
-            <span>{pet.location}</span>
-            <span className="text-primary-700 group-hover:text-ink-900 mt-2 font-semibold underline underline-offset-4">
-              Conhecer
-            </span>
-          </div>
-        </Link>
+          pet={pet}
+          badge={pet.createdAt >= newSince ? "Novo" : null}
+        />
       ))}
     </div>
   );

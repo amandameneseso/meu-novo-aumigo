@@ -2,10 +2,9 @@
 
 import { useUser } from "@clerk/nextjs";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { useQuery, useMutation, useConvexAuth } from "convex/react";
 import { api } from "@/convex/_generated/api";
-import Sidebar from "@/components/layout/sidebar";
 import Header from "@/components/layout/header";
 import LoadingSpinner from "@/components/loading-spinner";
 import { isPublicDashboardPath } from "@/lib/public-routes";
@@ -17,7 +16,6 @@ export default function DashboardLayout({ children }) {
   const pathname = usePathname();
   // lista e página dos pets e perfil do doador abrem sem login
   const isPublicPage = isPublicDashboardPath(pathname);
-  const [sidebarOpen, setSidebarOpen] = useState(false);
   const syncingUser = useRef(false);
 
   const createUser = useMutation(api.users.createUser);
@@ -66,19 +64,9 @@ export default function DashboardLayout({ children }) {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 lg:flex">
-      <Sidebar
-        isOpen={sidebarOpen}
-        onClose={() => setSidebarOpen(false)}
-        isSignedIn={isSignedIn}
-      />
-      <div className="lg:flex-1">
-        <Header
-          onMenuClick={() => setSidebarOpen(true)}
-          isSignedIn={isSignedIn}
-        />
-        <main className="pt-16">{children}</main>
-      </div>
+    <div className="min-h-screen bg-gray-50">
+      <Header isSignedIn={isSignedIn} />
+      <main>{children}</main>
     </div>
   );
 }
