@@ -97,19 +97,44 @@ describe("getUserById: perfil público", () => {
     const ana = await createUser(t, "ana");
     await ana.as.mutation(api.users.updateUser, {
       phone: "11 99999-0000",
-      location: "Teresina",
+      location: "Teresina - PI",
     });
 
     const profile = await t.query(api.users.getUserById, { id: ana.id });
 
     expect(profile.name).toBe("ana");
-    expect(profile.location).toBe("Teresina");
+    expect(profile.location).toBe("Teresina - PI");
     expect(profile.email).toBeUndefined();
     expect(profile.phone).toBeUndefined();
   });
 });
 
 describe("updateUser", () => {
+  test("cidade: só da lista do IBGE; vazia apaga; a antiga continua aceita", async () => {
+    const t = setupTest();
+    const ana = await createUser(t, "ana");
+    const location = () =>
+      t.run(async (ctx) => (await ctx.db.get(ana.id)).location ?? null);
+
+    await expect(
+      ana.as.mutation(api.users.updateUser, { location: "Teresina" }),
+    ).rejects.toThrow("Escolha a cidade na lista");
+
+    await ana.as.mutation(api.users.updateUser, { location: "Teresina - PI" });
+    expect(await location()).toBe("Teresina - PI");
+
+    await ana.as.mutation(api.users.updateUser, { location: "" });
+    expect(await location()).toBeNull(); // campo removido
+
+    // cidade gravada antes da lista: salvar o perfil sem trocá-la funciona
+    await t.run((ctx) => ctx.db.patch(ana.id, { location: "Zona Sul" }));
+    await ana.as.mutation(api.users.updateUser, {
+      location: "Zona Sul",
+      bio: "Oi",
+    });
+    expect(await location()).toBe("Zona Sul");
+  });
+
   test("recusa preferências fora da lista", async () => {
     const t = setupTest();
     const ana = await createUser(t, "ana");

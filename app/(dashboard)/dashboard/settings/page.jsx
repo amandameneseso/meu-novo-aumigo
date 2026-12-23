@@ -46,6 +46,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import LoadingSpinner from "@/components/loading-spinner";
+import CityCombobox from "@/components/city-combobox";
 import { LIMITS } from "@/convex/lib/limits";
 import { ConvexError } from "convex/values";
 
@@ -245,16 +246,13 @@ export default function SettingsPage() {
 
             <div>
               <Label htmlFor="location" className="mb-2">
-                Localização
+                Cidade
               </Label>
-              <Input
+              <CityCombobox
                 id="location"
                 value={profileData.location}
-                onChange={(e) =>
-                  handleProfileChange("location", e.target.value)
-                }
-                placeholder="Digite sua cidade ou região"
-                maxLength={LIMITS.userLocation}
+                onChange={(city) => handleProfileChange("location", city)}
+                placeholder="Digite e escolha sua cidade"
               />
             </div>
 

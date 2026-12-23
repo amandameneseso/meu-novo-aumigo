@@ -12,6 +12,7 @@ import {
 import { preferences as preferencesValidator } from "./lib/validators";
 import { deleteNotificationsAbout, notifyUser } from "./lib/notifications";
 import { OPEN_STATUSES, closedMessage, releasePet } from "./lib/adoption";
+import { isValidCity } from "./lib/cities";
 
 // Cria o registro do usuário logado no primeiro acesso e, nos seguintes,
 // mantém o e-mail e a foto iguais aos do Clerk (o e-mail é o contato que o
@@ -112,9 +113,21 @@ export const updateUser = mutation({
     assertNotBlank(args.name, "O nome");
     assertMaxLength(args.name, LIMITS.userName, "O nome");
     assertMaxLength(args.location, LIMITS.userLocation, "A localização");
+    // cidade da lista do IBGE ou vazia; uma cidade antiga em texto livre
+    // continua aceita enquanto não for trocada
+    if (
+      args.location &&
+      args.location !== user.location &&
+      !isValidCity(args.location)
+    ) {
+      throw new ConvexError(
+        'Escolha a cidade na lista, no formato "Cidade - UF" (ex.: Teresina - PI).',
+      );
+    }
     assertMaxLength(args.bio, LIMITS.bio, "A bio");
 
     const changes = { ...args };
+    if (args.location === "") changes.location = undefined; // apagar a cidade
     if (args.phone !== undefined) {
       if (args.phone.trim() === "") {
         changes.phone = undefined; // apagar o telefone
