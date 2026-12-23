@@ -1,388 +1,321 @@
-"use client";
-
-import Link from "next/link";
-import { Button } from "../ui/button";
-import {
-  PawPrint,
-  Menu,
-  ChevronDown,
-  Search,
-  FileText,
-  Home,
-  HeartHandshake,
-  ShieldCheck,
-  Star,
-  ArrowRight,
-  Mail,
-  Facebook,
-  Instagram,
-  Twitter,
-} from "lucide-react";
-import { useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
+import DonationForm from "./donation-form";
+import LandingHeader from "./landing-header";
+import LandingLogo from "./landing-logo";
 import LatestPets from "./latest-pets";
 
-const testimonials = [
+// Números da plataforma. A seção só aparece quando houver números reais aqui.
+// Exemplo: { value: "120", label: "famílias conectadas" }
+const STATS = [];
+
+// Depoimentos de quem adotou. A seção (e o link no menu) só aparece quando
+// houver depoimentos reais aqui. A foto fica em public/images.
+// Exemplo: { name: "Ana", pet: "Luna", image: "/images/ana-e-luna.jpg", quote: "..." }
+const STORIES = [];
+
+const NAV_LINKS = [
+  { href: "#animais", label: "Adotar" },
+  { href: "#como-funciona", label: "Como funciona" },
+  ...(STORIES.length > 0 ? [{ href: "#historias", label: "Histórias" }] : []),
+  { href: "#voluntariar", label: "Voluntariar" },
+];
+
+const STEPS = [
   {
-    name: "Sarah Jenkins",
-    adoptedPet: "Adotou Buster",
-    image: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?ixlib=rb-4.0.3&auto=format&fit=crop&w=150&q=80",
-    quote: "Adotar o Buster foi a melhor decisão que já tomamos. O processo foi muito acolhedor, e ele trouxe tanta alegria para nossa casa. Ele não é apenas um pet; é família.",
+    title: "Navegue pelos animais",
+    text: "Encontre um pet que combine com seu estilo de vida e personalidade.",
   },
   {
-    name: "Michael Torres",
-    adoptedPet: "Adotou Luna",
-    image: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?ixlib=rb-4.0.3&auto=format&fit=crop&w=150&q=80",
-    quote: "Eu estava nervoso em adotar uma gata idosa, mas a equipe me combinou perfeitamente com a Luna. Ela é a alma mais doce e passamos todas as noites lendo juntos.",
+    title: "Candidate-se para adotar",
+    text: "Preencha um formulário simples para o tutor conhecer você.",
   },
   {
-    name: "Emily & David",
-    adoptedPet: "Adotaram Rocky",
-    image: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?ixlib=rb-4.0.3&auto=format&fit=crop&w=150&q=80",
-    quote: "Queríamos um companheiro para trilhas, e Rocky é exatamente isso! O abrigo nos deu todo o histórico médico e dicas de treinamento. Somos muito gratos pela dedicação deles.",
+    title: "Leve para casa",
+    text: "Conheça seu novo melhor amigo e finalize a adoção.",
   },
 ];
 
-export default function LandingPage() {
-  const [selectedDonation, setSelectedDonation] = useState(25);
+// TODO: os links "#" ainda não têm página
+const FOOTER_COLUMNS = [
+  {
+    title: "Adotar",
+    links: [
+      { href: "/dashboard/discover?tipo=cachorro", label: "Cães disponíveis" },
+      { href: "/dashboard/discover?tipo=gato", label: "Gatos disponíveis" },
+      { href: "#como-funciona", label: "Processo de adoção" },
+      { href: "#", label: "Taxas de adoção" },
+    ],
+  },
+  {
+    title: "Participe",
+    links: [
+      { href: "#doar", label: "Doar" },
+      { href: "#voluntariar", label: "Voluntariar" },
+      { href: "#", label: "Lar temporário" },
+      { href: "#", label: "Eventos" },
+    ],
+  },
+  {
+    title: "Contato",
+    links: [
+      {
+        href: "mailto:contato@carameloscarentes.org",
+        label: "contato@carameloscarentes.org",
+      },
+      { href: "#", label: "Instagram" },
+      { href: "#", label: "Facebook" },
+      { href: "#", label: "Twitter" },
+    ],
+  },
+];
 
+const containerClass = "mx-auto max-w-7xl px-5 md:px-8";
+const buttonClass =
+  "bg-ink-900 hover:bg-ink-600 inline-flex min-h-13 items-center justify-center rounded-[10px] px-7 font-semibold text-white transition-colors";
+const textLinkClass =
+  "inline-flex min-h-11 items-center font-semibold underline underline-offset-4";
+
+function SectionHeading({ title, children }) {
   return (
-    <div className="min-h-screen bg-background-50">
-      {/* Sticky Header */}
-      <header className="fixed w-full z-50 transition-all duration-300 bg-background-50/95 backdrop-blur-sm shadow-sm border-b border-neutral-200/50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-20">
-            {/* Logo */}
-            <div className="shrink-0 flex items-center gap-2">
-              <div className="w-10 h-10 bg-primary-500 rounded-full flex items-center justify-center text-white">
-                <PawPrint className="w-6 h-6" />
-              </div>
-              <span className="font-heading text-2xl font-bold text-neutral-900">Caramelos Carentes</span>
-            </div>
+    <div className="flex flex-col gap-2.5">
+      <h2 className="font-heading text-[32px] leading-[1.1] font-bold tracking-[-0.015em] text-balance lg:text-[44px]">
+        {title}
+      </h2>
+      <p className="max-w-[480px] text-lg md:text-[19px]">{children}</p>
+    </div>
+  );
+}
 
-            {/* Desktop Navigation */}
-            <nav className="hidden md:flex space-x-8">
-              <a href="#animals" className="text-neutral-600 hover:text-primary-600 font-medium transition-colors">Adotar</a>
-              <a href="#how-it-works" className="text-neutral-600 hover:text-primary-600 font-medium transition-colors">Como Funciona</a>
-              <a href="#stories" className="text-neutral-600 hover:text-primary-600 font-medium transition-colors">Histórias</a>
-              <a href="#volunteer" className="text-neutral-600 hover:text-primary-600 font-medium transition-colors">Voluntariar</a>
-            </nav>
+export default function LandingPage() {
+  return (
+    <div className="text-ink-900 min-h-screen bg-white">
+      <LandingHeader links={NAV_LINKS} />
 
-            {/* CTA Button */}
-            <div className="hidden md:flex items-center">
-              <Link href="/sign-in" className=" text-neutral-600 px-6 py-2.5 rounded-[8px] font-medium transition-all  transform">
-                Entrar
-              </Link>
-              <Link href="/sign-up" className="bg-primary-500 hover:bg-primary-600 text-white px-6 py-2.5 rounded-[8px] font-medium transition-all shadow-custom hover:shadow-custom-hover transform hover:-translate-y-0.5">
-                Cadastre-se
-              </Link>
-            </div>
-
-            {/* Mobile Menu Button */}
-            <div className="md:hidden flex items-center">
-              <button className="text-neutral-600 hover:text-neutral-900 p-2">
-                <Menu className="w-6 h-6" />
-              </button>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      {/* Hero Section */}
-      <section className="relative min-h-screen flex items-center justify-center overflow-hidden pt-20">
-        {/* Background Image with Overlay */}
-        <div className="absolute inset-0 z-0">
-          <Image 
-            src="https://images.unsplash.com/photo-1450778869180-41d0601e046e?ixlib=rb-4.0.3&auto=format&fit=crop&w=2086&q=80" 
-            alt="Hero" 
-            fill 
-            priority 
-            className="object-cover" 
-          />
-          <div className="absolute inset-0 bg-linear-to-t from-neutral-900/80 via-neutral-900/40 to-transparent" />
-        </div>
-
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-white mt-10">
-          <span className="inline-block py-1 px-3 rounded-pill bg-white/20 backdrop-blur-md border border-white/30 text-sm font-medium mb-6 animate-fade-in-up">
-            Mais de 5.000 pets felizes e contando
-          </span>
-          <h1 className="font-heading text-5xl md:text-6xl lg:text-7xl font-bold mb-6 leading-tight animate-fade-in-up delay-100">
-            Dê a uma vida uma <br className="hidden md:block" /> <span className="text-primary-300">segunda chance</span>
-          </h1>
-          <p className="text-lg md:text-xl text-neutral-100 max-w-2xl mx-auto mb-10 font-light animate-fade-in-up delay-200">
-            Estamos muito felizes por ter você aqui! Seu apoio é essencial para continuarmos encontrando lares cheios de cuidado para esses peludinhos. Adotar é um ato de amor que transforma todas as vidas ao redor.
-          </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center animate-fade-in-up delay-300">
-            <Link href="/dashboard/discover">
-              <Button className="bg-primary-500 hover:bg-primary-600 text-white px-8 py-4 rounded-[8px] font-semibold text-lg transition-all shadow-custom hover:shadow-custom-hover transform hover:-translate-y-1 w-full sm:w-auto h-auto">
-                Quero adotar
-              </Button>
-            </Link>
-            <Link href="/sign-up" className="bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/30 text-white px-8 py-4 rounded-[8px] font-semibold text-lg transition-all hover:shadow-lg w-full sm:w-auto inline-flex items-center justify-center">
-              Quero doar um pet
-            </Link>
-          </div>
-        </div>
-
-        {/* Scroll Indicator */}
-        <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2 animate-bounce text-white/70">
-          <ChevronDown className="w-8 h-8" />
-        </div>
-      </section>
-
-      {/* Impact Stats Bar */}
-      <section className="bg-white py-12 border-b border-neutral-100">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-center divide-y md:divide-y-0 md:divide-x divide-neutral-100">
-            <div className="p-4">
-              <p className="text-4xl md:text-5xl font-bold text-primary-500 mb-2 font-heading">12.450+</p>
-              <p className="text-neutral-500 font-medium uppercase tracking-wide text-sm">Animais Resgatados</p>
-            </div>
-            <div className="p-4">
-              <p className="text-4xl md:text-5xl font-bold text-secondary-500 mb-2 font-heading">9.800+</p>
-              <p className="text-neutral-500 font-medium uppercase tracking-wide text-sm">Famílias Conectadas</p>
-            </div>
-            <div className="p-4">
-              <p className="text-4xl md:text-5xl font-bold text-primary-500 mb-2 font-heading">R$2.5M+</p>
-              <p className="text-neutral-500 font-medium uppercase tracking-wide text-sm">Arrecadados para Cuidados</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Featured Animals */}
-      <section id="animals" className="py-20 md:py-24 bg-background-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-16">
-            <h2 className="font-heading text-4xl md:text-5xl font-bold text-neutral-900 mb-4">Pequenas patinhas, grandes histórias</h2>
-            <p className="text-neutral-600 max-w-2xl mx-auto text-lg">Essas almas amorosas estão esperando por um lar.</p>
-          </div>
-
-          {/* pets disponíveis mais recentes, cada um leva à página dele */}
-          <LatestPets />
-
-          <div className="text-center mt-12">
-            <Link href="/dashboard/discover" className="inline-flex items-center text-primary-600 font-semibold hover:text-primary-700 transition-colors">
-              Ver Todos os Animais para Adoção <ArrowRight className="ml-2 w-5 h-5" />
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* How It Works */}
-      <section id="how-it-works" className="py-20 md:py-24 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-16">
-            <h2 className="font-heading text-4xl md:text-5xl font-bold text-neutral-900 mb-4">A Jornada Para Casa</h2>
-            <p className="text-neutral-600 max-w-2xl mx-auto text-lg">Adotar um amigo é mais fácil do que você pensa. Veja como ajudamos você a encontrar seu par perfeito.</p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-12 relative">
-            {/* Connecting Line (Desktop) */}
-            <div className="hidden md:block absolute top-12 left-0 w-full h-0.5 bg-neutral-100 -z-10 transform translate-y-4" />
-
-            {/* Step 1 */}
-            <div className="text-center relative">
-              <div className="w-24 h-24 bg-primary-50 rounded-full flex items-center justify-center mx-auto mb-6 border-4 border-white shadow-sm">
-                <Search className="w-10 h-10 text-primary-500" />
-              </div>
-              <h3 className="font-heading text-2xl font-bold text-neutral-900 mb-3">1. Navegue pelos Animais</h3>
-              <p className="text-neutral-600 leading-relaxed">Explore nossos perfis para encontrar um pet que combine com seu estilo de vida e personalidade.</p>
-            </div>
-
-            {/* Step 2 */}
-            <div className="text-center relative">
-              <div className="w-24 h-24 bg-secondary-50 rounded-full flex items-center justify-center mx-auto mb-6 border-4 border-white shadow-sm">
-                <FileText className="w-10 h-10 text-secondary-500" />
-              </div>
-              <h3 className="font-heading text-2xl font-bold text-neutral-900 mb-3">2. Candidate-se para Adotar</h3>
-              <p className="text-neutral-600 leading-relaxed">Preencha um formulário simples para que possamos conhecer você e garantir uma boa combinação.</p>
-            </div>
-
-            {/* Step 3 */}
-            <div className="text-center relative">
-              <div className="w-24 h-24 bg-primary-50 rounded-full flex items-center justify-center mx-auto mb-6 border-4 border-white shadow-sm">
-                <Home className="w-10 h-10 text-primary-500" />
-              </div>
-              <h3 className="font-heading text-2xl font-bold text-neutral-900 mb-3">3. Leve Para Casa</h3>
-              <p className="text-neutral-600 leading-relaxed">Conheça seu novo melhor amigo, finalize a adoção e comece sua vida juntos.</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Donation Section */}
-      <section id="donate" className="py-20 md:py-24 bg-neutral-900 text-white relative overflow-hidden">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
-          <div className="mb-10">
-            <HeartHandshake className="w-12 h-12 text-primary-500 mx-auto mb-6" />
-            <h2 className="font-heading text-4xl md:text-5xl font-bold mb-6">Cada Real Salva uma História</h2>
-            <p className="text-xl text-neutral-300 font-light italic mb-8">&quot;Por causa de doadores como você, fui resgatado das ruas, curado das minhas feridas e encontrei uma família que me ama.&quot; — Barnaby, resgatado em 2023</p>
-          </div>
-
-          <div className="bg-white/5 backdrop-blur-md rounded-large p-8 border border-white/10 shadow-2xl">
-            <p className="text-neutral-300 mb-6 font-medium">Escolha um valor para doar</p>
-            
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-              {[10, 25, 50].map((amount) => (
-                <button 
-                  key={amount}
-                  onClick={() => setSelectedDonation(amount)}
-                  className={`py-4 rounded-[8px] border border-white/20 hover:bg-primary-500 hover:border-primary-500 hover:text-white transition-all font-bold text-lg focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 focus:ring-offset-neutral-900 ${selectedDonation === amount ? 'bg-primary-500 border-primary-500 text-white' : ''}`}
-                >
-                  R${amount}
-                </button>
-              ))}
-              <div className="relative">
-                <span className="absolute left-4 top-1/2 transform -translate-y-1/2 text-neutral-400">R$</span>
-                <input 
-                  type="number" 
-                  placeholder="Outro" 
-                  className="w-full py-4 pl-10 pr-4 rounded-[8px] bg-transparent border border-white/20 text-white placeholder-neutral-400 focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 font-bold text-lg"
-                  onChange={(e) => setSelectedDonation(Number(e.target.value))}
-                />
+      <main>
+        {/* Abertura */}
+        <section className="bg-primary-500">
+          <div
+            className={`${containerClass} flex flex-col lg:flex-row lg:items-end lg:gap-16`}
+          >
+            <div className="flex flex-1 flex-col gap-6 pt-14 pb-10 lg:self-center lg:py-18">
+              <h1 className="font-heading text-[clamp(44px,6vw,84px)] leading-none font-bold tracking-[-0.025em] text-balance">
+                Dê a uma vida uma segunda chance
+              </h1>
+              <p className="max-w-[460px] text-lg md:text-xl">
+                Adotar é um ato de amor que transforma todas as vidas ao redor.
+              </p>
+              <div className="mt-2 flex flex-wrap items-center gap-x-7 gap-y-3">
+                <Link href="/dashboard/discover" className={buttonClass}>
+                  Quero adotar
+                </Link>
+                <Link href="/sign-up" className={textLinkClass}>
+                  Quero doar um pet
+                </Link>
               </div>
             </div>
-
-            <button className="w-full bg-primary-500 hover:bg-primary-600 text-white font-bold py-4 rounded-[8px] text-lg shadow-custom hover:shadow-custom-hover transition-all transform hover:-translate-y-1">
-              Doar Agora
-            </button>
-            
-            <div className="mt-6 flex items-center justify-center gap-2 text-sm text-neutral-400">
-              <ShieldCheck className="w-4 h-4 text-secondary-500" />
-              <span>100% das doações vão diretamente para o cuidado dos animais.</span>
+            <div className="relative mx-auto h-[380px] w-full max-w-[540px] overflow-hidden rounded-t-full sm:h-[560px] lg:mx-0 lg:mt-14 lg:w-[44%]">
+              <Image
+                // Foto: Meet Gada, Unsplash (licença gratuita)
+                src="/images/hero-vira-lata.jpg"
+                alt="Um filhote vira-lata caramelo sentado no chão de cimento, olhando de lado"
+                fill
+                preload
+                sizes="(max-width: 540px) 100vw, 540px"
+                className="object-cover object-[50%_70%]"
+              />
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* Testimonials */}
-      <section id="stories" className="py-20 md:py-24 bg-background-100">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-16">
-            <h2 className="font-heading text-4xl md:text-5xl font-bold text-neutral-900 mb-4">Começos Felizes</h2>
-            <p className="text-neutral-600 max-w-2xl mx-auto text-lg">Histórias reais de famílias que encontraram sua peça que faltava.</p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {testimonials.map((testimonial) => (
-              <div key={testimonial.name} className="bg-white p-8 rounded-large shadow-soft border border-neutral-100">
-                <div className="flex items-center gap-4 mb-6">
-                  <Image 
-                    src={testimonial.image} 
-                    alt={testimonial.name} 
-                    width={56} 
-                    height={56}
-                    className="w-14 h-14 rounded-full object-cover"
-                  />
-                  <div>
-                    <h4 className="font-bold text-neutral-900">{testimonial.name}</h4>
-                    <p className="text-sm text-neutral-500">{testimonial.adoptedPet}</p>
-                  </div>
-                </div>
-                <p className="text-neutral-600 italic leading-relaxed">&quot;{testimonial.quote}&quot;</p>
-                <div className="mt-4 flex text-primary-400">
-                  {[...Array(5)].map((_, i) => (
-                    <Star key={i} className="w-4 h-4 fill-current" />
-                  ))}
-                </div>
-              </div>
+        {/* Números */}
+        {STATS.length > 0 && (
+          <section
+            aria-label="Nossos números"
+            className={`${containerClass} grid gap-8 pt-14 sm:grid-cols-3`}
+          >
+            {STATS.map((stat) => (
+              <p key={stat.label} className="flex flex-col gap-1">
+                <span className="font-heading text-[40px] leading-tight font-bold">
+                  {stat.value}
+                </span>
+                <span className="text-ink-600 text-[17px]">{stat.label}</span>
+              </p>
             ))}
-          </div>
-        </div>
-      </section>
+          </section>
+        )}
 
-      {/* Newsletter / Volunteer CTA */}
-      <section id="volunteer" className="py-20 bg-linear-to-br from-primary-100 to-secondary-100">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h2 className="font-heading text-4xl font-bold text-neutral-900 mb-6">Junte-se à Nossa Comunidade de Heróis</h2>
-          <p className="text-neutral-700 text-lg mb-10 max-w-2xl mx-auto">Seja voluntariando seu tempo, sendo lar temporário de um animal necessitado, ou se mantendo atualizado com nossa newsletter, você faz a diferença.</p>
-          
-          <div className="bg-white p-2 rounded-[8px] shadow-lg max-w-md mx-auto flex flex-col sm:flex-row gap-2">
-            <input 
-              type="email" 
-              placeholder="Digite seu endereço de email" 
-              className="flex-1 px-4 py-3 rounded-[8px] border-none focus:ring-2 focus:ring-primary-500 outline-none text-neutral-900"
-            />
-            <button className="bg-neutral-900 hover:bg-neutral-800 text-white px-6 py-3 rounded-[8px] font-medium transition-colors whitespace-nowrap">
-              Receber Novidades
-            </button>
+        {/* Pets disponíveis mais recentes */}
+        <section
+          id="animais"
+          className={`${containerClass} flex flex-col gap-10 py-16 lg:py-24`}
+        >
+          <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
+            <SectionHeading title="Pequenas patinhas, grandes histórias">
+              Eles estão esperando por um lar.
+            </SectionHeading>
+            <Link
+              href="/dashboard/discover"
+              className={`${textLinkClass} text-primary-700 hover:text-ink-900`}
+            >
+              Ver todos os animais
+            </Link>
           </div>
-          
-          <div className="mt-8">
-            <a href="#" className="text-neutral-600 hover:text-primary-600 font-medium underline decoration-2 underline-offset-4 transition-colors">
-              Saiba mais sobre oportunidades de voluntariado
+          <LatestPets />
+        </section>
+
+        {/* Como funciona */}
+        <section id="como-funciona" className="bg-primary-100">
+          <div
+            className={`${containerClass} flex flex-col gap-12 py-16 lg:py-22`}
+          >
+            <SectionHeading title="A jornada para casa">
+              Adotar um amigo é mais fácil do que você pensa.
+            </SectionHeading>
+            <ol className="grid gap-10 md:grid-cols-3 md:gap-12">
+              {STEPS.map((step, i) => (
+                <li key={step.title} className="flex flex-col gap-2.5">
+                  <span
+                    aria-hidden="true"
+                    className="font-heading text-primary-700 text-[64px] leading-none font-bold"
+                  >
+                    {i + 1}
+                  </span>
+                  <h3 className="font-heading text-2xl leading-tight font-bold">
+                    {step.title}
+                  </h3>
+                  <p className="max-w-[340px] text-[17px]">{step.text}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        {/* Histórias */}
+        {STORIES.length > 0 && (
+          <section
+            id="historias"
+            className={`${containerClass} flex flex-col gap-10 py-16 lg:py-24`}
+          >
+            <SectionHeading title="Começos felizes">
+              Famílias que encontraram a peça que faltava.
+            </SectionHeading>
+            <div className="grid gap-x-7 gap-y-10 md:grid-cols-3">
+              {STORIES.map((story) => (
+                <figure key={story.name} className="flex flex-col gap-4">
+                  <div className="bg-background-100 relative aspect-4/3 overflow-hidden rounded-[10px]">
+                    <Image
+                      src={story.image}
+                      alt={`${story.name} com ${story.pet}`}
+                      fill
+                      sizes="(max-width: 768px) 100vw, 400px"
+                      className="object-cover"
+                    />
+                  </div>
+                  <blockquote className="text-lg">{story.quote}</blockquote>
+                  <figcaption className="flex flex-col">
+                    <span className="font-semibold">{story.name}</span>
+                    <span className="text-ink-600">Adotou {story.pet}</span>
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Doação */}
+        <section id="doar" className="bg-ink-900 text-white">
+          <div
+            className={`${containerClass} grid items-center gap-10 py-16 lg:grid-cols-2 lg:gap-20 lg:py-22`}
+          >
+            <SectionHeading title="Cada real salva uma história">
+              Sua doação ajuda a cuidar dos animais até eles encontrarem uma
+              família.
+            </SectionHeading>
+            <DonationForm />
+          </div>
+        </section>
+
+        {/* Voluntariado e novidades */}
+        <section id="voluntariar" className="bg-sage">
+          <div
+            className={`${containerClass} grid items-center gap-8 py-16 lg:grid-cols-2 lg:gap-20 lg:py-22`}
+          >
+            <div className="flex flex-col items-start gap-3">
+              <SectionHeading title="Junte-se à nossa comunidade">
+                Seja voluntário, ofereça um lar temporário ou acompanhe as
+                novidades por email.
+              </SectionHeading>
+              <a href="#" className={textLinkClass}>
+                Conhecer o voluntariado
+              </a>
+            </div>
+            {/* TODO: o cadastro de email ainda não é salvo em lugar nenhum */}
+            <div>
+              <label htmlFor="email-novidades" className="font-semibold">
+                Seu email
+              </label>
+              <div className="flex flex-col gap-3 sm:flex-row">
+                <input
+                  id="email-novidades"
+                  type="email"
+                  autoComplete="email"
+                  className="border-secondary-600 h-13 min-w-0 shrink-0 rounded-[10px] border bg-white px-4 sm:shrink sm:grow"
+                />
+                <button type="button" className={buttonClass}>
+                  Receber novidades
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer
+        className={`${containerClass} text-ink-600 flex flex-col gap-12 pt-16 pb-8`}
+      >
+        <div className="grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-[2fr_1fr_1fr_1fr]">
+          <div className="text-ink-900 col-span-2 flex flex-col items-start gap-2 lg:col-span-1">
+            <LandingLogo />
+            <p className="text-ink-600">
+              Cada vida importa, cada história conta.
+            </p>
+          </div>
+          {FOOTER_COLUMNS.map((column) => (
+            <div
+              key={column.title}
+              className="last:col-span-2 lg:last:col-span-1"
+            >
+              <h3 className="text-ink-900 mb-1 font-semibold">
+                {column.title}
+              </h3>
+              <ul>
+                {column.links.map((link) => (
+                  <li key={link.label}>
+                    <Link
+                      href={link.href}
+                      className="hover:text-ink-900 inline-flex min-h-10 items-center hover:underline"
+                    >
+                      {link.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+        <div className="border-ink-100 flex flex-wrap items-center justify-between gap-x-8 gap-y-2 border-t pt-5 text-[15px]">
+          <p>© {new Date().getFullYear()} Caramelos Carentes</p>
+          <div className="flex flex-wrap gap-x-7">
+            <a href="#" className="inline-flex min-h-11 items-center underline">
+              Política de privacidade
+            </a>
+            <a href="#" className="inline-flex min-h-11 items-center underline">
+              Termos de uso
             </a>
           </div>
         </div>
-      </section>
-
-      {/* Footer */}
-      <footer className="bg-neutral-900 text-neutral-400 py-12 border-t border-neutral-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-12 mb-12">
-            <div className="col-span-1 md:col-span-1">
-              <div className="flex items-center gap-2 mb-6 text-white">
-                <PawPrint className="w-6 h-6" />
-                <span className="font-heading text-xl font-bold">Caramelos Carentes</span>
-              </div>
-              <p className="text-sm leading-relaxed mb-6">
-                Dedicados a resgatar, reabilitar e realocar animais necessitados. Cada vida importa, cada história conta.
-              </p>
-              <div className="flex space-x-4">
-                <a href="#" className="text-neutral-400 hover:text-white transition-colors"><Facebook className="w-5 h-5" /></a>
-                <a href="#" className="text-neutral-400 hover:text-white transition-colors"><Instagram className="w-5 h-5" /></a>
-                <a href="#" className="text-neutral-400 hover:text-white transition-colors"><Twitter className="w-5 h-5" /></a>
-              </div>
-            </div>
-            
-            <div>
-              <h4 className="text-white font-bold mb-4 uppercase text-xs tracking-wider">Adotar</h4>
-              <ul className="space-y-2 text-sm">
-                <li><Link href="/dashboard/discover?tipo=cachorro" className="hover:text-primary-400 transition-colors">Cães Disponíveis</Link></li>
-                <li><Link href="/dashboard/discover?tipo=gato" className="hover:text-primary-400 transition-colors">Gatos Disponíveis</Link></li>
-                <li><a href="#" className="hover:text-primary-400 transition-colors">Processo de Adoção</a></li>
-                <li><a href="#" className="hover:text-primary-400 transition-colors">Taxas de Adoção</a></li>
-              </ul>
-            </div>
-            
-            <div>
-              <h4 className="text-white font-bold mb-4 uppercase text-xs tracking-wider">Participe</h4>
-              <ul className="space-y-2 text-sm">
-                <li><a href="#" className="hover:text-primary-400 transition-colors">Doar</a></li>
-                <li><a href="#" className="hover:text-primary-400 transition-colors">Voluntariar</a></li>
-                <li><a href="#" className="hover:text-primary-400 transition-colors">Programa de Lar Temporário</a></li>
-                <li><a href="#" className="hover:text-primary-400 transition-colors">Eventos</a></li>
-              </ul>
-            </div>
-            
-            <div>
-              <h4 className="text-white font-bold mb-4 uppercase text-xs tracking-wider">Contato</h4>
-              <ul className="space-y-2 text-sm">
-                <li className="flex items-center gap-2">
-                  <Mail className="w-4 h-4 shrink-0" />
-                  <span>contato@carameloscarentes.org</span>
-                </li>
-              </ul>
-            </div>
-          </div>
-          
-          <div className="border-t border-neutral-800 pt-8 flex flex-col md:flex-row justify-between items-center text-xs">
-            <p>&copy; {new Date().getFullYear()} Caramelos Carentes. Todos os direitos reservados.</p>
-            <div className="flex space-x-6 mt-4 md:mt-0">
-              <a href="#" className="hover:text-white transition-colors">Política de Privacidade</a>
-              <a href="#" className="hover:text-white transition-colors">Termos de Uso</a>
-            </div>
-          </div>
-        </div>
       </footer>
-
-      {/* Mobile Sticky Donation Bar */}
-      <div className="md:hidden fixed bottom-0 left-0 w-full bg-white border-t border-neutral-200 p-4 z-50 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)]">
-        <a href="#donate" className="block w-full bg-primary-500 text-white text-center font-bold py-3 rounded-[8px] shadow-custom">
-          Doar Hoje
-        </a>
-      </div>
     </div>
   );
 }

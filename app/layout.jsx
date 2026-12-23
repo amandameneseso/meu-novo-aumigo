@@ -1,4 +1,4 @@
-import { Inter, Playfair_Display } from "next/font/google";
+import { Bricolage_Grotesque, Inter } from "next/font/google";
 import "./globals.css";
 import { ClerkProvider } from "@clerk/nextjs";
 import { Toaster } from "sonner";
@@ -18,8 +18,8 @@ const inter = Inter({
   subsets: ["latin"],
 });
 
-const playfair = Playfair_Display({
-  variable: "--font-playfair",
+const bricolage = Bricolage_Grotesque({
+  variable: "--font-bricolage",
   subsets: ["latin"],
 });
 
@@ -45,7 +45,7 @@ export default function RootLayout({ children }) {
     <ClerkProvider>
       <html lang="pt-BR" className="scroll-smooth">
         <body
-          className={`${inter.variable} ${playfair.variable} bg-background-50 font-sans text-neutral-900 antialiased`}
+          className={`${inter.variable} ${bricolage.variable} bg-background-50 font-sans text-neutral-900 antialiased`}
         >
           <ConvexClientProvider>
             <NextSSRPlugin routerConfig={extractRouterConfig(ourFileRouter)} />
